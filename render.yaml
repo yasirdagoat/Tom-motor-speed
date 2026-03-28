@@ -27,7 +27,6 @@ services:
   - type: web
     name: tomspeed-web
     runtime: static
-    region: singapore
     rootDir: frontend
     buildCommand: yarn install && yarn build
     staticPublishPath: build
