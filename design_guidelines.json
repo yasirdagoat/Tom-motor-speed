@@ -1,0 +1,100 @@
+{
+  "theme": "dark",
+  "archetype": "2 (Performance Pro)",
+  "colors": {
+    "primary": "#E63946",
+    "secondary": "#1D3557",
+    "accent": "#F4A261",
+    "background": "#0D0D0D",
+    "surface": "#1A1A1A",
+    "text": "#F3F4F6",
+    "textMuted": "#9CA3AF",
+    "border": "rgba(255, 255, 255, 0.1)"
+  },
+  "typography": {
+    "headings": {
+      "fontFamily": "Rajdhani, sans-serif",
+      "style": "uppercase, tracking-tight, font-bold"
+    },
+    "body": {
+      "fontFamily": "Inter, sans-serif",
+      "style": "leading-relaxed"
+    },
+    "rules": [
+      "Import Rajdhani and Inter from Google Fonts in index.css or HTML head.",
+      "Headings over 32px must use tracking-tight.",
+      "Overlines must be uppercase, text-xs, tracking-[0.2em] with accent color.",
+      "Avoid centered text blocks. Rely on left-alignment to project precision and strength."
+    ]
+  },
+  "layout": {
+    "spacing": "Generous (p-8 to p-24)",
+    "container": "max-w-7xl mx-auto",
+    "grids": "Use Bento Grid (Tetris Mode) for services and about sections."
+  },
+  "surfaces": {
+    "cards": "Glassmorphism: bg-white/5 backdrop-blur-md border border-white/10 rounded-xl",
+    "headers": "Crystal Glass: bg-[#0D0D0D]/80 backdrop-blur-xl border-b border-white/10",
+    "inputs": "Solid dark background: bg-[#1A1A1A] border border-white/10 rounded-md focus:border-[#E63946]"
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#E63946] hover:bg-[#D62828] text-white font-rajdhani font-bold tracking-widest uppercase transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(230,57,70,0.3)] px-6 py-3 rounded-md",
+      "secondary": "bg-transparent border border-white/20 hover:border-white text-white font-rajdhani font-bold tracking-widest uppercase transition-all duration-300 px-6 py-3 rounded-md"
+    },
+    "accentLine": "w-12 h-1 bg-[#E63946] mt-4 mb-6 rounded-full inline-block",
+    "gridPattern": "bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCI+PHBhdGggZD0iTTAgMGgyNHYyNEgwem0xIDFoMjJ2MjJIMXoiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsIDI1NSwgMjU1LCAwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9zdmc+')] bg-repeat"
+  },
+  "animations": {
+    "hover": "transition-all duration-300 hover:-translate-y-1",
+    "entrance": "Use framer-motion to fade-up and stagger children by 0.1s in grids and lists."
+  },
+  "media": {
+    "hero": {
+      "url": "https://images.unsplash.com/photo-1773137149939-8ea2e16d8e02?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxzcG9ydHMlMjBjYXIlMjBlbmdpbmUlMjBkYXJrfGVufDB8fHx8MTc3NDY3ODIzNHww&ixlib=rb-4.1.0&q=85",
+      "description": "Ferrari engine close-up with red accents. Use as hero background with a bg-[#0D0D0D]/70 gradient overlay."
+    },
+    "services": [
+      {
+        "url": "https://images.unsplash.com/photo-1770656505709-fd97236989b9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA4Mzl8MHwxfHNlYXJjaHwyfHxtZWNoYW5pYyUyMHJlcGFpcmluZyUyMGNhcnxlbnwwfHx8fDE3NzQ2NzgyMzV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Mechanic working on car engine with tools"
+      },
+      {
+         "url": "https://images.pexels.com/photos/5276374/pexels-photo-5276374.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+         "description": "A mechanic works under a lifted car in an auto repair shop"
+      }
+    ],
+    "products": [
+      {
+        "url": "https://images.unsplash.com/photo-1713019023680-e531ce0e01d3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwzfHxjYXIlMjBlbmdpbmUlMjBzcGFyayUyMHBsdWclMjBvaWwlMjBmaWx0ZXJ8ZW58MHx8fHwxNzc0Njc4MjI4fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Car oil/fluid product context"
+      },
+      {
+        "url": "https://images.pexels.com/photos/13972229/pexels-photo-13972229.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Red and black engine block for spare parts showcase"
+      },
+      {
+         "url": "https://images.pexels.com/photos/36320021/pexels-photo-36320021.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+         "description": "Detailed view of modified car engine with red accents"
+      }
+    ],
+    "about": {
+      "url": "https://images.unsplash.com/photo-1549047608-55b2fd4b8427?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwzfHxhdXRvJTIwcmVwYWlyJTIwZ2FyYWdlJTIwZGFya3xlbnwwfHx8fDE3NzQ2NzgyMjd8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Red vehicle on lift for the 'About Us' or 'Our Workshop' section."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Run `yarn add @phosphor-icons/react framer-motion` before starting.",
+    "Add 'Rajdhani' and 'Inter' to the Google Fonts import in index.css.",
+    "Extend tailwind.config.js to include the custom colors (primary: #E63946, secondary: #1D3557, accent: #F4A261, background: #0D0D0D) and font families.",
+    "Use pure HTML + Tailwind for marketing sections (Hero, Features). Avoid Shadcn standard card components for these to ensure glassmorphism look.",
+    "For the spare parts catalog, utilize Shadcn UI components but heavily customize them with the glassmorphism surface theme.",
+    "Implement the red accent line (`components.accentLine`) under major headings to establish visual rhythm.",
+    "Apply `bg-black/70` overlay on the Hero image to ensure text readability.",
+    "Implement the grid pattern as a CSS background in the Hero section.",
+    "Add a fixed WhatsApp floating action button using a Phosphor icon.",
+    "Set the primary language as Indonesian, secondary English, with a toggle button.",
+    "All interactive elements (buttons, inputs, language toggle, cards) MUST include a `data-testid` attribute (e.g., data-testid='booking-submit-btn').",
+    "For Stripe integration, build the UI for the cart and checkout form representing a payment flow."
+  ]
+}
