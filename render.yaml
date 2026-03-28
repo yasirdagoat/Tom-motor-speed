@@ -21,7 +21,7 @@ services:
       - key: STRIPE_API_KEY
         sync: false  # Set manually in dashboard
       - key: PYTHON_VERSION
-        value: "3.11"
+        value: "3.11.0"
     healthCheckPath: /api/
 
   # Frontend - React Static Site
