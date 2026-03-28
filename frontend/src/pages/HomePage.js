@@ -22,13 +22,25 @@ export default function HomePage() {
     <div data-testid="home-page">
       {/* Hero Section */}
       <section data-testid="hero-section" className="relative min-h-screen flex items-center grid-pattern">
-        <div className="absolute inset-0">
+        <div className="absolute inset-0 bg-[#0D0D0D] overflow-hidden">
+          {/* Engine image - mix-blend-mode multiply makes white bg transparent */}
           <img
-            src="https://images.unsplash.com/photo-1773137149939-8ea2e16d8e02?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxzcG9ydHMlMjBjYXIlMjBlbmdpbmUlMjBkYXJrfGVufDB8fHx8MTc3NDY3ODIzNHww&ixlib=rb-4.1.0&q=85&w=1920"
-            alt="TomSpeed Workshop"
-            className="w-full h-full object-cover"
+            src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/hbslz57m_gan.jpeg"
+            alt="TomSpeed Engine"
+            className="absolute right-0 top-0 h-full w-auto max-w-none"
+            style={{
+              mixBlendMode: 'multiply',
+              filter: 'contrast(1.7) saturate(2.8) brightness(1.25) drop-shadow(0 0 60px rgba(230,57,70,0.5))',
+              objectFit: 'contain',
+              objectPosition: 'right center',
+              transform: 'scaleX(-1)',
+              minWidth: '55%',
+            }}
           />
-          <div className="absolute inset-0 bg-[#0D0D0D]/75"></div>
+          {/* Gradient overlay: dark left (for text) → transparent right (for engine) */}
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(13,13,13,0.97) 0%, rgba(13,13,13,0.88) 35%, rgba(13,13,13,0.55) 60%, rgba(13,13,13,0.15) 100%)' }}></div>
+          {/* Red glow accent behind engine */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-2/3 rounded-full" style={{ background: 'radial-gradient(ellipse at center, rgba(230,57,70,0.18) 0%, transparent 70%)' }}></div>
         </div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
           <motion.div
