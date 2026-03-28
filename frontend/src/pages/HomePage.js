@@ -22,24 +22,51 @@ export default function HomePage() {
     <div data-testid="home-page">
       {/* Hero Section */}
       <section data-testid="hero-section" className="relative min-h-screen flex items-center grid-pattern">
-        <div className="absolute inset-0 bg-[#0D0D0D] overflow-hidden">
-          {/* Engine image - mix-blend-mode multiply makes white bg transparent */}
-          <img
-            src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/hbslz57m_gan.jpeg"
-            alt="TomSpeed Engine"
-            className="absolute right-[-5%] top-1/2 -translate-y-1/2"
-            style={{
-              mixBlendMode: 'multiply',
-              filter: 'contrast(1.8) saturate(3.2) brightness(1.6) drop-shadow(0 0 80px rgba(230,57,70,0.7))',
-              width: '65%',
-              height: 'auto',
-              transform: 'translateY(-50%) scaleX(-1)',
-            }}
+        <div className="absolute inset-0 overflow-hidden">
+
+          {/* === BASE: Background gelap full === */}
+          <div className="absolute inset-0" style={{ background: '#0D0D0D' }} />
+
+          {/* === KANAN: Container mesin, clip overflow supaya rapi === */}
+          <div
+            className="absolute top-0 bottom-0 overflow-hidden"
+            style={{ right: 0, width: '52%' }}
+          >
+            {/* Background studio gelap untuk area mesin */}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(to left, #262626 0%, #1a1a1a 60%, #0D0D0D 100%)' }} />
+
+            {/* Mesin — full visible, centered di container kanan */}
+            <img
+              src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/hbslz57m_gan.jpeg"
+              alt="TomSpeed Engine"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%) scaleX(-1)',
+                width: 'auto',
+                height: '92%',
+                maxWidth: 'none',
+                mixBlendMode: 'multiply',
+                filter: 'brightness(2.3) contrast(1.45) saturate(2.2)',
+              }}
+            />
+
+            {/* Red glow di belakang mesin */}
+            <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 65% 50%, rgba(230,57,70,0.2) 0%, rgba(230,57,70,0.06) 50%, transparent 75%)' }} />
+
+            {/* Fade kiri: mesin blend halus ke area text === */}
+            <div
+              className="absolute inset-y-0 left-0"
+              style={{ width: '45%', background: 'linear-gradient(to right, #0D0D0D 0%, rgba(13,13,13,0.6) 60%, transparent 100%)' }}
+            />
+          </div>
+
+          {/* === BLEND: Gradient halus di tengah layar === */}
+          <div
+            className="absolute inset-0"
+            style={{ background: 'linear-gradient(to right, #0D0D0D 0%, #0D0D0D 38%, rgba(13,13,13,0.7) 48%, rgba(13,13,13,0.0) 56%)' }}
           />
-          {/* Gradient overlay: dark left (for text) → transparent right (for engine) */}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(105deg, rgba(13,13,13,0.98) 0%, rgba(13,13,13,0.9) 28%, rgba(13,13,13,0.45) 52%, rgba(13,13,13,0.0) 100%)' }}></div>
-          {/* Red glow accent behind engine */}
-          <div className="absolute right-[-5%] top-1/2 -translate-y-1/2 w-[60%] h-[80%] rounded-full" style={{ background: 'radial-gradient(ellipse at center right, rgba(230,57,70,0.25) 0%, rgba(230,57,70,0.08) 40%, transparent 70%)' }}></div>
         </div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
           <motion.div
