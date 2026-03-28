@@ -123,12 +123,12 @@ export default function BookingPage() {
             <div>
               <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.carBrand} *</label>
               <Select onValueChange={v => handleChange('merek_mobil', v)}>
-                <SelectTrigger data-testid="booking-car-brand" className="bg-surface border-white/10 text-white">
+                <SelectTrigger data-testid="booking-car-brand" className="bg-[#1A1A1A] border-white/10 text-white h-10">
                   <SelectValue placeholder={t.booking.carBrand} />
                 </SelectTrigger>
-                <SelectContent className="bg-surface border-white/10">
+                <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
                   {carBrands.map(brand => (
-                    <SelectItem key={brand} value={brand} className="text-white hover:bg-white/5">{brand}</SelectItem>
+                    <SelectItem key={brand} value={brand} className="text-gray-200 focus:bg-white/10 focus:text-white">{brand}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -146,12 +146,12 @@ export default function BookingPage() {
           <div>
             <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.service} *</label>
             <Select onValueChange={v => handleChange('layanan', v)}>
-              <SelectTrigger data-testid="booking-service" className="bg-surface border-white/10 text-white">
+              <SelectTrigger data-testid="booking-service" className="bg-[#1A1A1A] border-white/10 text-white h-10">
                 <SelectValue placeholder={t.booking.service} />
               </SelectTrigger>
-              <SelectContent className="bg-surface border-white/10">
+              <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
                 {serviceOptions.map(s => (
-                  <SelectItem key={s} value={s} className="text-white hover:bg-white/5">{s}</SelectItem>
+                  <SelectItem key={s} value={s} className="text-gray-200 focus:bg-white/10 focus:text-white">{s}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -171,13 +171,13 @@ export default function BookingPage() {
                     {date ? format(date, 'dd MMMM yyyy', { locale: lang === 'id' ? idLocale : undefined }) : t.booking.date}
                   </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 bg-surface border-white/10" align="start">
+                <PopoverContent className="w-auto p-0 bg-[#1A1A1A] border-white/10 z-[100]" align="start">
                   <Calendar
                     mode="single"
                     selected={date}
                     onSelect={handleDateSelect}
                     disabled={disableDays}
-                    className="bg-surface text-white"
+                    className="bg-[#1A1A1A] text-white rounded-md"
                   />
                 </PopoverContent>
               </Popover>
@@ -185,12 +185,12 @@ export default function BookingPage() {
             <div>
               <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.time}</label>
               <Select defaultValue="08:00" onValueChange={v => handleChange('waktu', v)}>
-                <SelectTrigger data-testid="booking-time" className="bg-surface border-white/10 text-white">
+                <SelectTrigger data-testid="booking-time" className="bg-[#1A1A1A] border-white/10 text-white h-10">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-surface border-white/10">
+                <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
                   {timeSlots.map(ts => (
-                    <SelectItem key={ts} value={ts} className="text-white hover:bg-white/5">{ts} WIB</SelectItem>
+                    <SelectItem key={ts} value={ts} className="text-gray-200 focus:bg-white/10 focus:text-white">{ts} WIB</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -96,6 +96,17 @@ h1, h2, h3, h4, h5, h6 {
   display: inline-block;
 }
 
+/* Radix UI portal overlays - ensure clickability */
+[data-radix-popper-content-wrapper] {
+  z-index: 100 !important;
+}
+[data-radix-select-viewport] {
+  pointer-events: auto !important;
+}
+[data-radix-popover-content] {
+  pointer-events: auto !important;
+}
+
 /* Hide scrollbar for carousel */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
