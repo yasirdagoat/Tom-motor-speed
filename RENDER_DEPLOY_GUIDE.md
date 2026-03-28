@@ -35,31 +35,34 @@ Render.com mendukung full-stack deployment. Kita deploy 2 service:
 
 ```bash
 # Di folder project /app
-git init
 git add .
-git commit -m "Initial commit - TomSpeed MVP"
-
-# Buat repo baru di GitHub: tomspeed-website
-git remote add origin https://github.com/USERNAME/tomspeed-website.git
-git branch -M main
-git push -u origin main
+git commit -m "Fix: deployment config untuk Render"
+git push
 ```
 
 ---
 
-## STEP 3: Deploy Backend di Render
+## STEP 3: Deploy di Render (Via Blueprint)
 
-1. Buka https://render.com → Dashboard → **New +** → **Web Service**
-2. Connect GitHub repo `tomspeed-website`
+### Opsi A: Deploy via Blueprint (Otomatis)
+1. Buka https://render.com/deploy
+2. Connect GitHub repo
+3. Render akan baca `render.yaml` otomatis → create 2 service
+
+### Opsi B: Manual Create
+
+#### Backend:
+1. Dashboard → **New +** → **Web Service**
+2. Connect GitHub repo
 3. Konfigurasi:
 
 | Setting | Value |
 |---------|-------|
 | **Name** | `tomspeed-api` |
-| **Region** | Singapore (Southeast Asia) |
+| **Region** | Singapore |
 | **Root Directory** | `backend` |
 | **Runtime** | Python |
-| **Build Command** | `pip install -r requirements.txt` |
+| **Build Command** | `pip install -r requirements.txt --extra-index-url https://d33sy5i8bnduwe.cloudfront.net/simple/` |
 | **Start Command** | `uvicorn server:app --host 0.0.0.0 --port $PORT` |
 | **Instance Type** | Free |
 
@@ -67,21 +70,18 @@ git push -u origin main
 
 | Key | Value |
 |-----|-------|
-| `MONGO_URL` | `mongodb+srv://user:pass@cluster.mongodb.net/tomspeed_db` (dari MongoDB Atlas) |
+| `MONGO_URL` | `mongodb+srv://user:pass@cluster.mongodb.net/tomspeed_db` |
 | `DB_NAME` | `tomspeed_db` |
-| `CORS_ORIGINS` | `https://tomspeed.onrender.com,https://tomspeed-web.onrender.com` |
-| `STRIPE_API_KEY` | `sk_live_xxx` atau `sk_test_xxx` (dari Stripe Dashboard) |
-| `PYTHON_VERSION` | `3.11.0` |
+| `CORS_ORIGINS` | `https://tomspeed-web.onrender.com` (isi setelah frontend deploy) |
+| `STRIPE_API_KEY` | `sk_live_xxx` atau `sk_test_xxx` |
+| `PYTHON_VERSION` | `3.11` |
 
 5. Klik **Create Web Service**
-6. Tunggu deploy selesai, catat URL backend: `https://tomspeed-api.onrender.com`
+6. Catat URL backend: `https://tomspeed-api.onrender.com`
 
----
-
-## STEP 4: Deploy Frontend di Render
-
+#### Frontend:
 1. Dashboard → **New +** → **Static Site**
-2. Connect GitHub repo yang sama `tomspeed-website`
+2. Connect GitHub repo yang sama
 3. Konfigurasi:
 
 | Setting | Value |
@@ -95,75 +95,46 @@ git push -u origin main
 
 | Key | Value |
 |-----|-------|
-| `REACT_APP_BACKEND_URL` | `https://tomspeed-api.onrender.com` (URL backend dari Step 3) |
+| `REACT_APP_BACKEND_URL` | `https://tomspeed-api.onrender.com` |
 
 5. Klik **Create Static Site**
 
 ---
 
-## STEP 5: Konfigurasi Tambahan
+## STEP 4: Seed Data Produk
 
-### Redirect Rules (untuk React Router)
-Di Render Static Site settings, tambahkan redirect rule:
-- **Source**: `/*`
-- **Destination**: `/index.html`
-- **Action**: `Rewrite`
-
-Ini penting agar routing React (seperti `/layanan`, `/spare-parts`) berfungsi.
-
-### Update CORS di Backend
-Setelah frontend deployed, update `CORS_ORIGINS` di backend environment:
-```
-https://tomspeed-web.onrender.com
-```
-
-### Stripe Webhook (Opsional)
-1. Buka Stripe Dashboard → Developers → Webhooks
-2. Add endpoint: `https://tomspeed-api.onrender.com/api/webhook/stripe`
-3. Event: `checkout.session.completed`
-
----
-
-## STEP 6: Seed Data Produk
-
-Setelah backend berjalan, jalankan seed:
+Setelah backend berhasil deploy:
 ```bash
 curl -X POST https://tomspeed-api.onrender.com/api/seed
 ```
 
 ---
 
-## STEP 7: Custom Domain (Opsional)
+## STEP 5: Update CORS Setelah Frontend Live
 
-1. Di Render Dashboard → Static Site → Settings → Custom Domains
-2. Tambahkan domain: `www.tomspeed.com`
-3. Update DNS di registrar domain:
-   - CNAME: `www` → `tomspeed-web.onrender.com`
-4. Update `REACT_APP_BACKEND_URL` jika perlu
-5. Update `CORS_ORIGINS` di backend
-
----
-
-## Estimasi Biaya (Render Free Tier)
-
-| Service | Plan | Biaya |
-|---------|------|-------|
-| Backend (Web Service) | Free | $0/bulan |
-| Frontend (Static Site) | Free | $0/bulan |
-| MongoDB Atlas (Shared) | Free | $0/bulan |
-| **Total** | | **$0/bulan** |
-
-> **Catatan Free Tier Render**: Backend free tier akan sleep setelah 15 menit tidak ada traffic. Request pertama setelah sleep butuh ~30 detik untuk wake up. Upgrade ke $7/bulan untuk always-on.
+Setelah frontend deployed, update `CORS_ORIGINS` di backend environment:
+```
+https://tomspeed-web.onrender.com
+```
 
 ---
 
 ## Troubleshooting
 
-| Masalah | Solusi |
-|---------|--------|
-| Backend 502/503 | Cek logs di Render Dashboard, pastikan `MONGO_URL` benar |
-| Frontend blank page | Pastikan redirect rule `/*` → `/index.html` sudah ditambah |
-| CORS error | Update `CORS_ORIGINS` di backend env dengan URL frontend |
-| Stripe checkout gagal | Pastikan `STRIPE_API_KEY` sudah diset di Render env |
-| Products kosong | Jalankan seed: `curl -X POST https://xxx/api/seed` |
-| MongoDB connection error | Cek Network Access di Atlas (allow `0.0.0.0/0`) |
+| Masalah | Penyebab | Solusi |
+|---------|----------|--------|
+| Backend build failed | emergentintegrations tidak terinstall | Pastikan Build Command pakai `--extra-index-url https://d33sy5i8bnduwe.cloudfront.net/simple/` |
+| Backend 502/503 | MONGO_URL belum diset | Cek env vars di Render dashboard |
+| Frontend blank page | Redirect rule belum ada | Sudah ada di render.yaml (routes rewrite) |
+| CORS error | CORS_ORIGINS salah | Update dengan URL frontend yang benar |
+| Stripe checkout gagal | STRIPE_API_KEY belum diset | Isi di Render env vars |
+| Products kosong | Seed belum dijalankan | `curl -X POST https://tomspeed-api.onrender.com/api/seed` |
+| MongoDB error | Network Access belum allow all | Di Atlas: Network Access → Add `0.0.0.0/0` |
+
+---
+
+## Catatan Free Tier Render
+
+> **Backend free tier akan sleep setelah 15 menit tidak ada traffic.**
+> Request pertama setelah sleep butuh ~30-60 detik untuk wake up.
+> Upgrade ke $7/bulan untuk always-on.

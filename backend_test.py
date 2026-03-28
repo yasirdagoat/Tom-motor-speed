@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 
 class TomSpeedAPITester:
-    def __init__(self, base_url="https://workshop-hub-53.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://tomspeed-deploy.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
@@ -148,7 +148,7 @@ class TomSpeedAPITester:
         checkout_data = {
             "product_ids": [product_id],
             "quantities": [1],
-            "origin_url": "https://workshop-hub-53.preview.emergentagent.com"
+            "origin_url": "https://tomspeed-deploy.preview.emergentagent.com"
         }
         return self.run_test("Create Checkout Session", "POST", "checkout", 200, checkout_data)
 

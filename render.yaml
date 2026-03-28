@@ -9,7 +9,7 @@ services:
     region: singapore
     plan: free
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt --extra-index-url https://d33sy5i8bnduwe.cloudfront.net/simple/
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: MONGO_URL
@@ -21,7 +21,7 @@ services:
       - key: STRIPE_API_KEY
         sync: false  # Set manually in dashboard
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: "3.11"
     healthCheckPath: /api/
 
   # Frontend - React Static Site
