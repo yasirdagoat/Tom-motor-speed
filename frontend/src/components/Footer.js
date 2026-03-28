@@ -43,9 +43,9 @@ export default function Footer() {
             <h4 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.contact.title}</h4>
             <div className="accent-line mb-4"></div>
             <div className="space-y-3">
-              <a href="https://maps.app.goo.gl/McGNadUKhjrUL8ak9" target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+              <a href="https://www.google.com/maps/search/?api=1&query=Jl.+Peta+No.240+Suka+Asih+Bojongloa+Kaler+Kota+Bandung+Jawa+Barat+40233" target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                 <MapPin size={16} className="mt-0.5 text-racing flex-shrink-0" />
-                Jl. Peta No.240, Pameungpeuk, Bandung
+                Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung 40233
               </a>
               <a href="tel:082126376545" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                 <Phone size={16} className="text-racing" />
