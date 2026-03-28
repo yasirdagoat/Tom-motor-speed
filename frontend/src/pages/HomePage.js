@@ -32,12 +32,12 @@ export default function HomePage() {
             className="absolute top-0 bottom-0 overflow-hidden"
             style={{ right: 0, width: '52%' }}
           >
-            {/* Background studio gelap untuk area mesin */}
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to left, #262626 0%, #1a1a1a 60%, #0D0D0D 100%)' }} />
+            {/* Background studio untuk area mesin */}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(to left, #111111 0%, #0d0d0d 60%, #0D0D0D 100%)' }} />
 
-            {/* Mesin — full visible, centered di container kanan */}
+            {/* Mesin — PNG transparent/black bg, langsung tampil di dark hero */}
             <img
-              src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/hbslz57m_gan.jpeg"
+              src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/yq2wzik8_gan-removebg-preview.png"
               alt="TomSpeed Engine"
               style={{
                 position: 'absolute',
@@ -47,8 +47,7 @@ export default function HomePage() {
                 width: 'auto',
                 height: '92%',
                 maxWidth: 'none',
-                mixBlendMode: 'multiply',
-                filter: 'brightness(2.3) contrast(1.45) saturate(2.2)',
+                filter: 'brightness(1.15) contrast(1.2) saturate(1.4) drop-shadow(0 0 40px rgba(230,57,70,0.5))',
               }}
             />
 
@@ -202,7 +201,7 @@ export default function HomePage() {
             <div className="lg:col-span-2 rounded-xl overflow-hidden border border-white/10">
               <iframe
                 title="TomSpeed Location"
-                src="https://maps.google.com/maps?q=Jl.+Peta+No.240,+Suka+Asih,+Kec.+Bojongloa+Kaler,+Kota+Bandung,+Jawa+Barat+40233&t=&z=17&ie=UTF8&iwloc=&output=embed"
+                src="https://maps.google.com/maps?q=-6.9300839,107.5876162&z=18&t=&ie=UTF8&iwloc=&output=embed"
                 width="100%"
                 height="400"
                 style={{ border: 0 }}
@@ -216,7 +215,7 @@ export default function HomePage() {
               <div className="space-y-4 text-sm font-inter">
                 <div>
                   <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">{t.contact.address}</p>
-                  <a href="https://www.google.com/maps/search/?api=1&query=Jl.+Peta+No.240+Suka+Asih+Bojongloa+Kaler+Kota+Bandung+Jawa+Barat+40233" target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors">
+                  <a href="https://www.google.com/maps?q=-6.9300839,107.5876162" target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors">
                     Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung, Jawa Barat 40233
                   </a>
                 </div>

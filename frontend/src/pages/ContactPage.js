@@ -57,7 +57,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="font-rajdhani font-bold text-white">{t.contact.address}</h3>
-                  <a href="https://www.google.com/maps/search/?api=1&query=Jl.+Peta+No.240+Suka+Asih+Bojongloa+Kaler+Kota+Bandung+Jawa+Barat+40233" target="_blank" rel="noopener noreferrer" className="text-sm text-gray-400 hover:text-white transition-colors">
+                  <a href="https://www.google.com/maps?q=-6.9300839,107.5876162" target="_blank" rel="noopener noreferrer" className="text-sm text-gray-400 hover:text-white transition-colors">
                     Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung, Jawa Barat 40233
                   </a>
                 </div>
@@ -96,7 +96,7 @@ export default function ContactPage() {
             <div className="rounded-xl overflow-hidden border border-white/10">
               <iframe
                 title="TomSpeed Location"
-                src="https://maps.google.com/maps?q=Jl.+Peta+No.240,+Suka+Asih,+Kec.+Bojongloa+Kaler,+Kota+Bandung,+Jawa+Barat+40233&t=&z=17&ie=UTF8&iwloc=&output=embed"
+                src="https://maps.google.com/maps?q=-6.9300839,107.5876162&z=18&t=&ie=UTF8&iwloc=&output=embed"
                 width="100%"
                 height="300"
                 style={{ border: 0 }}
