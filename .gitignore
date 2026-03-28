@@ -40,3 +40,7 @@ test_reports/
 memory/
 scripts/
 tests/
+-e 
+# Environment files
+*.env
+*.env.*
