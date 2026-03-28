@@ -67,11 +67,11 @@ export default function HomePage() {
             style={{ background: 'linear-gradient(to right, #0D0D0D 0%, #0D0D0D 38%, rgba(13,13,13,0.7) 48%, rgba(13,13,13,0.0) 56%)' }}
           />
         </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
+        <div className="relative z-10 w-full px-8 sm:px-12 lg:px-20 py-32">
           <motion.div
             initial="hidden"
             animate="visible"
-            className="max-w-3xl"
+            className="max-w-xl"
           >
             <motion.p variants={fadeUp} custom={0} className="text-xs uppercase tracking-[0.2em] text-amber mb-4 font-inter">
               Bengkel Mobil Profesional
