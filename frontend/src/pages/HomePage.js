@@ -27,20 +27,19 @@ export default function HomePage() {
           <img
             src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/hbslz57m_gan.jpeg"
             alt="TomSpeed Engine"
-            className="absolute right-0 top-0 h-full w-auto max-w-none"
+            className="absolute right-[-5%] top-1/2 -translate-y-1/2"
             style={{
               mixBlendMode: 'multiply',
-              filter: 'contrast(1.7) saturate(2.8) brightness(1.25) drop-shadow(0 0 60px rgba(230,57,70,0.5))',
-              objectFit: 'contain',
-              objectPosition: 'right center',
-              transform: 'scaleX(-1)',
-              minWidth: '55%',
+              filter: 'contrast(1.8) saturate(3.2) brightness(1.6) drop-shadow(0 0 80px rgba(230,57,70,0.7))',
+              width: '65%',
+              height: 'auto',
+              transform: 'translateY(-50%) scaleX(-1)',
             }}
           />
           {/* Gradient overlay: dark left (for text) → transparent right (for engine) */}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(13,13,13,0.97) 0%, rgba(13,13,13,0.88) 35%, rgba(13,13,13,0.55) 60%, rgba(13,13,13,0.15) 100%)' }}></div>
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(105deg, rgba(13,13,13,0.98) 0%, rgba(13,13,13,0.9) 28%, rgba(13,13,13,0.45) 52%, rgba(13,13,13,0.0) 100%)' }}></div>
           {/* Red glow accent behind engine */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-2/3 rounded-full" style={{ background: 'radial-gradient(ellipse at center, rgba(230,57,70,0.18) 0%, transparent 70%)' }}></div>
+          <div className="absolute right-[-5%] top-1/2 -translate-y-1/2 w-[60%] h-[80%] rounded-full" style={{ background: 'radial-gradient(ellipse at center right, rgba(230,57,70,0.25) 0%, rgba(230,57,70,0.08) 40%, transparent 70%)' }}></div>
         </div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
           <motion.div
