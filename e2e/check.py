@@ -27,7 +27,7 @@ def site_only(route):
             path = urlparse(route.request.url).path
             assert path in ("/api/bookings", "/api/contact", "/api/checkout"), path
             route.fulfill(status=503 if path == "/api/checkout" else 200,
-                          headers={"Access-Control-Allow-Origin": SITE}, json={})
+                          headers={"Access-Control-Allow-Origin": SITE}, json={"id": "mock-submission"})
             return
         route.continue_()
     elif route.request.url.startswith("https://www.google.com/maps/embed"):

@@ -3,14 +3,14 @@ import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { PaperPlaneRight, CheckCircle } from '@phosphor-icons/react';
 import BusinessCard from '../components/BusinessCard';
-import { API_URL } from '../lib/utils-app';
+import { useWorkshopSubmit } from '../lib/useWorkshopSubmit';
 import { toast } from 'sonner';
 
 export default function ContactPage() {
   const { t, lang } = useLanguage();
   const [form, setForm] = useState({ nama: '', email: '', telepon: '', pesan: '' });
   const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { submit, loading, message } = useWorkshopSubmit(lang);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -22,25 +22,9 @@ export default function ContactPage() {
       toast.error(lang === 'id' ? 'Masukkan 8–15 digit nomor telepon' : 'Enter a phone number with 8–15 digits');
       return;
     }
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      if (res.ok) {
-        setSent(true);
-        toast.success(t.contact.messageSent);
-      } else if (res.status === 422) {
-        toast.error(lang === 'id' ? 'Periksa kembali data formulir.' : 'Check your form details.');
-      } else {
-        toast.error(lang === 'id' ? 'Layanan belum tersedia. Coba lagi nanti.' : 'Service unavailable. Try again later.');
-      }
-    } catch (err) {
-      toast.error(lang === 'id' ? 'Periksa koneksi internet Anda.' : 'Check your connection.');
-    } finally {
-      setLoading(false);
+    if (await submit('contact', form)) {
+      setSent(true);
+      toast.success(t.contact.messageSent);
     }
   };
 
@@ -68,7 +52,7 @@ export default function ContactPage() {
             {sent ? (
               <div className="glass rounded-xl p-12 text-center h-full flex flex-col items-center justify-center">
                 <CheckCircle size={48} weight="fill" className="text-green-500 mb-4" />
-                <h2 className="font-rajdhani font-bold text-white text-xl">{t.contact.messageSent}</h2>
+                <h2 role="status" className="font-rajdhani font-bold text-white text-xl">{t.contact.messageSent}</h2>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="glass rounded-xl p-6 space-y-5">
@@ -114,6 +98,7 @@ export default function ContactPage() {
                     className={inputClass + ' resize-none'}
                   />
                 </div>
+                {message && <p role={loading ? 'status' : 'alert'} className="text-sm text-gray-200">{message}</p>}
                 <button
                   data-testid="contact-submit-btn"
                   type="submit"
@@ -121,7 +106,7 @@ export default function ContactPage() {
                   className="w-full flex items-center justify-center gap-2 bg-racing hover:bg-[#D62828] text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-3 rounded-md transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(230,57,70,0.3)] text-sm disabled:opacity-50"
                 >
                   <PaperPlaneRight size={16} />
-                  {t.contact.send}
+                  {loading ? (lang === 'id' ? 'Mengirim...' : 'Sending...') : t.contact.send}
                 </button>
               </form>
             )}

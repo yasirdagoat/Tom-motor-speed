@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { CalendarBlank, CheckCircle } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
-import { API_URL } from '../lib/utils-app';
+import { useWorkshopSubmit } from '../lib/useWorkshopSubmit';
 import { toast } from 'sonner';
 
 const timeSlots = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
@@ -23,7 +23,7 @@ export default function BookingPage() {
   });
   const [date, setDate] = useState(null);
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { submit, loading, message } = useWorkshopSubmit(lang);
 
   const availableTimes = date?.getDay() === 6 ? timeSlots.filter(time => time < '15:00') : timeSlots;
   const serviceOptions = t.services.items.map(s => s.name);
@@ -54,25 +54,9 @@ export default function BookingPage() {
       toast.error(lang === 'id' ? 'Masukkan 8–15 digit nomor telepon' : 'Enter a phone number with 8–15 digits');
       return;
     }
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/bookings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, layanan: service }),
-      });
-      if (res.ok) {
-        setSubmitted(true);
-        toast.success(t.booking.success);
-      } else if (res.status === 422) {
-        toast.error(lang === 'id' ? 'Periksa kembali data formulir.' : 'Check your form details.');
-      } else {
-        toast.error(lang === 'id' ? 'Layanan belum tersedia. Coba lagi nanti.' : 'Service unavailable. Try again later.');
-      }
-    } catch (err) {
-      toast.error(lang === 'id' ? 'Periksa koneksi internet Anda.' : 'Check your connection.');
-    } finally {
-      setLoading(false);
+    if (await submit('bookings', { ...form, layanan: service })) {
+      setSubmitted(true);
+      toast.success(t.booking.success);
     }
   };
 
@@ -81,7 +65,7 @@ export default function BookingPage() {
       <div data-testid="booking-success" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D] flex items-center justify-center">
         <div data-reveal="" className="glass rounded-xl p-12 text-center max-w-md mx-4">
           <CheckCircle size={48} weight="fill" className="text-green-500 mx-auto mb-4" />
-          <h1 className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h1>
+          <h1 role="status" className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h1>
           <p className="mt-3">{service} · {form.tanggal} · {form.waktu} WIB</p>
           <a
             href={`https://wa.me/6282126376545?text=${encodeURIComponent(`Halo TomSpeed, saya ${form.nama} sudah booking servis ${service} untuk tanggal ${form.tanggal} pukul ${form.waktu} WIB`)}`}
@@ -218,13 +202,14 @@ export default function BookingPage() {
             />
           </div>
 
+          {message && <p role={loading ? 'status' : 'alert'} className="text-sm text-gray-200">{message}</p>}
           <button
             data-testid="booking-submit-btn"
             type="submit"
             disabled={loading}
             className="w-full bg-racing hover:bg-[#D62828] text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-3 rounded-md transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(230,57,70,0.3)] text-sm disabled:opacity-50"
           >
-            {loading ? '...' : t.booking.submit}
+            {loading ? (lang === 'id' ? 'Mengirim...' : 'Sending...') : t.booking.submit}
           </button>
         </form>
       </div>

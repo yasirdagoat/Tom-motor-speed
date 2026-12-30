@@ -36,6 +36,7 @@ for (const [path, [title, description, robots = 'index,follow']] of Object.entri
     '<meta property="og:site_name" content="' + workshop.name + '">',
     '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>',
   ];
+  if (path === '/') tags.push('<meta name="google-site-verification" content="GMTT2XiGsRoUxiEFmBPc4H6qeU7WiAvBf_H1RAkv8lI" />');
   const content = robots.startsWith('noindex') ? '' : await render(path);
   const html = template.replace('<div id="root"></div>', () => '<div id="root">' + content + '</div>').replace(/<title>.*?<\/title>/, tags.join('\n    '));
   const file = 'build' + (path === '/' ? '/index' : path) + '.html';
