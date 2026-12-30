@@ -1,4 +1,3 @@
-import { MotionConfig } from 'framer-motion';
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
@@ -20,11 +19,11 @@ function App() {
   return (
     <LanguageProvider>
       <CartProvider>
-        <MotionConfig reducedMotion="user"><BrowserRouter>
+        <BrowserRouter>
           <div className="min-h-screen bg-[#0D0D0D]">
             <Navbar />
             <React.Suspense fallback={<div className="min-h-screen pt-24 text-center text-white" role="status">TomSpeed…</div>}>
-              <Routes>
+              <main><Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/layanan" element={<ServicesPage />} />
                 <Route path="/spare-parts" element={<SparePartsPage />} />
@@ -33,13 +32,13 @@ function App() {
                 <Route path="/booking" element={<BookingPage />} />
                 <Route path="/kontak" element={<ContactPage />} />
                 <Route path="/tentang" element={<AboutPage />} />
-              </Routes>
+              </Routes></main>
             </React.Suspense>
             <Footer />
             <WhatsAppFAB />
             <Toaster position="top-right" richColors />
           </div>
-        </BrowserRouter></MotionConfig>
+        </BrowserRouter>
       </CartProvider>
     </LanguageProvider>
   );

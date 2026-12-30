@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { motion } from 'framer-motion';
 import { Calendar } from '../components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -78,7 +77,7 @@ export default function BookingPage() {
   if (submitted) {
     return (
       <div data-testid="booking-success" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D] flex items-center justify-center">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass rounded-xl p-12 text-center max-w-md mx-4">
+        <div data-reveal="" className="glass rounded-xl p-12 text-center max-w-md mx-4">
           <CheckCircle size={48} weight="fill" className="text-green-500 mx-auto mb-4" />
           <h2 className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h2>
           <p className="mt-3">{service} · {form.tanggal} · {form.waktu} WIB</p>
@@ -91,7 +90,7 @@ export default function BookingPage() {
           >
             {lang === 'id' ? 'Konfirmasi via WhatsApp' : 'Confirm via WhatsApp'}
           </a>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -101,18 +100,15 @@ export default function BookingPage() {
   return (
     <div data-testid="booking-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <div data-reveal="">
           <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">Booking</p>
           <h1 className="text-4xl sm:text-5xl font-rajdhani font-bold text-white mt-2">{t.booking.title}</h1>
           <div className="accent-line mt-4 mb-2"></div>
           <p className="text-sm text-gray-400 font-inter mt-4">{t.booking.subtitle}</p>
-        </motion.div>
+        </div>
 
-        <motion.form
+        <form data-reveal=""
           onSubmit={handleSubmit}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
           className="glass rounded-xl p-6 mt-8 space-y-5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -228,7 +224,7 @@ export default function BookingPage() {
           >
             {loading ? '...' : t.booking.submit}
           </button>
-        </motion.form>
+        </form>
       </div>
     </div>
   );

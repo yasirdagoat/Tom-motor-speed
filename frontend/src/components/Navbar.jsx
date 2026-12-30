@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingCart, List, X, Globe } from '@phosphor-icons/react';
 
 export default function Navbar() {
@@ -88,12 +87,9 @@ export default function Navbar() {
       </div>
 
       {/* Mobile Menu */}
-      <AnimatePresence>
+
         {open && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+          <div data-reveal=""
             className="lg:hidden bg-[#0D0D0D]/95 backdrop-blur-xl border-b border-white/10"
           >
             <div className="px-4 py-4 space-y-1">
@@ -111,9 +107,9 @@ export default function Navbar() {
                 </Link>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
     </nav>
   );
 }

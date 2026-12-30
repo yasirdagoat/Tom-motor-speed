@@ -2,10 +2,12 @@
 
 Start the frontend on 127.0.0.1:3011 and the seeded API on 127.0.0.1:8011
 without Stripe credentials. Each run creates two bookings and two messages.
+Pass --production for a read-only live check. All writes are intercepted.
 """
 
+import argparse
 import re
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -15,8 +17,14 @@ API = "http://127.0.0.1:8011/api"
 WHATSAPP = "https://wa.me/6282126376545"
 
 
-def local_only(route):
+def site_only(route):
     if route.request.url.startswith((SITE + "/", API + "/")):
+        if SITE.startswith("https:") and route.request.method not in ("GET", "HEAD", "OPTIONS"):
+            path = urlparse(route.request.url).path
+            assert path in ("/api/bookings", "/api/contact", "/api/checkout"), path
+            route.fulfill(status=503 if path == "/api/checkout" else 200,
+                          headers={"Access-Control-Allow-Origin": SITE}, json={})
+            return
         route.continue_()
     else:
         route.abort()
@@ -25,14 +33,28 @@ def local_only(route):
 def check_page(page, test_id):
     expect(page.get_by_test_id(test_id)).to_be_visible()
     page.wait_for_function("document.documentElement.scrollWidth <= innerWidth + 1")
+    for link in page.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
+        assert link and link != "#", link
+        url = urlparse(link)
+        if not url.scheme:
+            assert url.path in ("/", "/layanan", "/spare-parts", "/booking", "/kontak", "/tentang",
+                                "/cart", "/checkout/success", "/tomspeed-card.png") and not url.netloc, link
+        else:
+            assert url.scheme in ("https", "tel", "mailto"), link
 
 
 def navigation(page, mobile):
     ui = page.get_by_test_id
     page.goto(SITE)
     check_page(page, "home-page")
+    hero = ui("hero-section")
+    expect(hero.locator("video")).to_have_count(0)
+    expect(hero.locator('img[src="/engine.webp"]')).to_be_visible()
+    page.wait_for_function("document.querySelector('[data-testid=hero-section] img').naturalWidth > 0")
+    assert ui("services-preview").evaluate(
+        "s => s.nextElementSibling?.dataset.testid === 'workshop-gallery'")
     expect(ui("whatsapp-fab")).to_have_attribute("href", re.compile(re.escape(WHATSAPP)))
-    expect(ui("map-section").locator('a[href^="https://www.google.com/maps"]')).to_be_visible()
+    expect(ui("map-section").locator('a[href^="https://www.google.com/maps"]').first).to_be_visible()
     expect(ui("map-cta-booking")).to_have_attribute("href", "/booking")
     expect(ui("footer")).to_be_visible()
     cta = ui("hero-cta-booking")
@@ -44,35 +66,49 @@ def navigation(page, mobile):
     expect(cta).not_to_have_text(label)
     ui("lang-toggle").click()
     expect(cta).to_have_text(label)
-    for target, view in (("layanan", "services"), ("tentang", "about"), ("home", "home")):
+    for target, view in (("layanan", "services"), ("spare-parts", "spare-parts"), ("booking", "booking"),
+                         ("kontak", "contact"), ("tentang", "about"), ("home", "home")):
         if mobile:
             ui("mobile-menu-toggle").click()
         ui(("mobile-nav-" if mobile else "nav-") + target).click()
         check_page(page, view + "-page")
+        if view == "spare-parts":
+            expect(page.locator('[data-testid^="add-to-cart-"]').first).to_be_visible()
+        if view in ("about", "contact"):
+            card = ui("business-card")
+            expect(card).to_be_visible()
+            image = card.locator('a[href="/tomspeed-card.png"] img')
+            image.scroll_into_view_if_needed()
+            page.wait_for_function("document.querySelector('[data-testid=business-card] img').naturalWidth > 0")
+            expect(card.locator('a[href="tel:082126376545"]')).to_be_visible()
+            expect(card.locator('a[href*="maps"]').first).to_be_visible()
+            expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)
+            if "@" in card.inner_text():
+                expect(card.locator('a[href^="mailto:"]').first).to_be_visible()
+        if view == "about":
+            gallery(page)
 
 
-def gallery(page, mobile):
-    ui = page.get_by_test_id
-    video = ui("hero-section").locator("video")
-    expect(video).to_be_visible()
-    assert video.evaluate("v => v.muted && v.autoplay !== matchMedia('(prefers-reduced-motion: reduce)').matches")
-    if mobile:
-        ui("video-toggle").click()
-    page.wait_for_function("document.querySelector('video').currentTime > 0")
-    ui("video-toggle").click()
-    assert video.evaluate("v => v.paused")
-    first = video.get_attribute("src")
-    seen = set()
-    for _ in range(12):
-        source = video.get_attribute("src")
-        assert source not in seen and source.startswith("/workshop/")
-        seen.add(source)
-        if not mobile:
-            page.wait_for_function("document.querySelector('video').readyState >= 2")
-        ui("video-next").click()
-    expect(video).to_have_attribute("src", first)
-    ui("video-prev").click()
-    expect(video).to_have_attribute("src", source)
+def gallery(page):
+    section = page.get_by_test_id("workshop-gallery")
+    videos = section.locator("video")
+    expect(videos).to_have_count(13)
+    assert videos.evaluate_all("""vs => vs.every(v => v.muted && v.playsInline &&
+        v.preload === 'none' && !v.autoplay && v.paused && !v.src)""")
+    for index in range(1, 14):
+        clip = f"{index:02}"
+        control = section.get_by_test_id("play-" + clip)
+        control.scroll_into_view_if_needed()
+        video = section.locator(f'video[poster$="/{clip}.webp"]')
+        expect(video).to_be_visible()
+        control.click()
+        page.wait_for_function("""id => [...document.querySelectorAll('video')].some(
+            v => v.currentSrc.endsWith('/' + id + '.mp4') && !v.paused &&
+                 v.currentTime > 0 && v.videoWidth > 0 && !v.error)""", arg=clip)
+        assert videos.evaluate_all("vs => vs.filter(v => !v.paused).length === 1")
+        if index != 1:  # Also verify that starting a second clip stops the first.
+            control.click()
+            assert video.evaluate("v => v.paused")
 
 
 def forms(page, mobile):
@@ -225,6 +261,11 @@ def payment_status(page):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--production", action="store_true", help="Mock all writes and use public URLs")
+    if parser.parse_args().production:
+        SITE = "https://tomspeed-web.onrender.com"
+        API = "https://tomspeed-api.onrender.com/api"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", args=["--headless=new"])
         for width in (1440, 390):
@@ -233,11 +274,20 @@ if __name__ == "__main__":
                                     reduced_motion="reduce" if mobile else "no-preference",
                                     is_mobile=mobile, has_touch=mobile, service_workers="block")
             page.set_default_timeout(8000)
-            page.route("**/*", local_only)
+            page.route("**/*", site_only)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            # Only intentional negative cases may emit HTTP errors.
+            expected_http = {("/api/bookings", 422), ("/api/products", 503), ("/api/checkout", 503)}
+            page.on("response", lambda r: errors.append((r.url, r.status))
+                    if r.status >= 400 and (urlparse(r.url).path, r.status) not in expected_http else None)
+            page.on("requestfailed", lambda r: errors.append((r.url, r.failure))
+                    if r.failure != "net::ERR_ABORTED" else None)
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error"
+                    and not (m.text.startswith("Failed to load resource:") and
+                             urlparse(m.location["url"]).path in {path for path, _ in expected_http}) else None)
             navigation(page, mobile)
-            gallery(page, mobile)
+            gallery(page)
             forms(page, mobile)
             shop(page)
             payment_status(page)
