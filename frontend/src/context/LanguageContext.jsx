@@ -124,7 +124,14 @@ const translations = {
 const LanguageContext = createContext();
 
 export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState('id');
+  const [lang, setLang] = useState(() => {
+    try { return localStorage.getItem('tomspeed_lang') === 'en' ? 'en' : 'id'; }
+    catch { return 'id'; }
+  });
+  React.useEffect(() => {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('tomspeed_lang', lang); } catch { /* Storage may be disabled. */ }
+  }, [lang]);
   const t = translations[lang];
   const toggleLang = () => setLang(prev => prev === 'id' ? 'en' : 'id');
 

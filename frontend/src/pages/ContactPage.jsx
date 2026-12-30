@@ -6,7 +6,7 @@ import { API_URL } from '../lib/utils-app';
 import { toast } from 'sonner';
 
 export default function ContactPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [form, setForm] = useState({ nama: '', email: '', telepon: '', pesan: '' });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -14,7 +14,11 @@ export default function ContactPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.nama || !form.pesan) {
-      toast.error('Mohon lengkapi nama dan pesan');
+      toast.error(lang === 'id' ? 'Mohon lengkapi nama dan pesan' : 'Enter your name and message');
+      return;
+    }
+    if (form.telepon && !/^\+?[0-9]{8,15}$/.test(form.telepon.replace(/[ ().-]/g, ''))) {
+      toast.error(lang === 'id' ? 'Masukkan 8–15 digit nomor telepon' : 'Enter a phone number with 8–15 digits');
       return;
     }
     setLoading(true);
@@ -27,9 +31,13 @@ export default function ContactPage() {
       if (res.ok) {
         setSent(true);
         toast.success(t.contact.messageSent);
+      } else if (res.status === 422) {
+        toast.error(lang === 'id' ? 'Periksa kembali data formulir.' : 'Check your form details.');
+      } else {
+        toast.error(lang === 'id' ? 'Layanan belum tersedia. Coba lagi nanti.' : 'Service unavailable. Try again later.');
       }
     } catch (err) {
-      toast.error('Error sending message');
+      toast.error(lang === 'id' ? 'Periksa koneksi internet Anda.' : 'Check your connection.');
     } finally {
       setLoading(false);
     }
@@ -116,9 +124,9 @@ export default function ContactPage() {
             ) : (
               <form onSubmit={handleSubmit} className="glass rounded-xl p-6 space-y-5">
                 <div>
-                  <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formName} *</label>
+                  <label htmlFor="contact-name" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formName} *</label>
                   <input
-                    data-testid="contact-name"
+                    id="contact-name" data-testid="contact-name"
                     type="text"
                     value={form.nama}
                     onChange={e => setForm(prev => ({ ...prev, nama: e.target.value }))}
@@ -127,9 +135,9 @@ export default function ContactPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formEmail}</label>
+                    <label htmlFor="contact-email" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formEmail}</label>
                     <input
-                      data-testid="contact-email"
+                      id="contact-email" data-testid="contact-email"
                       type="email"
                       value={form.email}
                       onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
@@ -137,9 +145,9 @@ export default function ContactPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formPhone}</label>
+                    <label htmlFor="contact-phone" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formPhone}</label>
                     <input
-                      data-testid="contact-phone"
+                      id="contact-phone" data-testid="contact-phone"
                       type="tel"
                       value={form.telepon}
                       onChange={e => setForm(prev => ({ ...prev, telepon: e.target.value }))}
@@ -148,9 +156,9 @@ export default function ContactPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formMessage} *</label>
+                  <label htmlFor="contact-message" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.contact.formMessage} *</label>
                   <textarea
-                    data-testid="contact-message"
+                    id="contact-message" data-testid="contact-message"
                     value={form.pesan}
                     onChange={e => setForm(prev => ({ ...prev, pesan: e.target.value }))}
                     rows={5}

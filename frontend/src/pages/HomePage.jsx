@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import WorkshopHero from '../components/WorkshopHero';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { motion } from 'framer-motion';
@@ -14,101 +15,12 @@ const fadeUp = {
 export default function HomePage() {
   const { t } = useLanguage();
 
-  useEffect(() => {
-    fetch(`${process.env.REACT_APP_BACKEND_URL}/api/seed`, { method: 'POST' }).catch(() => {});
-  }, []);
-
   return (
     <div data-testid="home-page">
-      {/* Hero Section */}
-      <section data-testid="hero-section" className="relative min-h-screen flex items-center grid-pattern">
-        <div className="absolute inset-0 overflow-hidden">
-
-          {/* === BASE: Background gelap full === */}
-          <div className="absolute inset-0" style={{ background: '#0D0D0D' }} />
-
-          {/* === KANAN: Container mesin, clip overflow supaya rapi === */}
-          <div
-            className="absolute top-0 bottom-0 overflow-hidden"
-            style={{ right: 0, width: '52%' }}
-          >
-            {/* Background studio untuk area mesin */}
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to left, #111111 0%, #0d0d0d 60%, #0D0D0D 100%)' }} />
-
-            {/* Mesin — PNG transparent/black bg, langsung tampil di dark hero */}
-            <img
-              src="https://customer-assets.emergentagent.com/job_tomspeed-deploy/artifacts/yq2wzik8_gan-removebg-preview.png"
-              alt="TomSpeed Engine"
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -50%) scaleX(-1)',
-                width: 'auto',
-                height: '92%',
-                maxWidth: 'none',
-                filter: 'brightness(1.15) contrast(1.2) saturate(1.4) drop-shadow(0 0 40px rgba(230,57,70,0.5))',
-              }}
-            />
-
-            {/* Red glow di belakang mesin */}
-            <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 65% 50%, rgba(230,57,70,0.2) 0%, rgba(230,57,70,0.06) 50%, transparent 75%)' }} />
-
-            {/* Fade kiri: mesin blend halus ke area text === */}
-            <div
-              className="absolute inset-y-0 left-0"
-              style={{ width: '45%', background: 'linear-gradient(to right, #0D0D0D 0%, rgba(13,13,13,0.6) 60%, transparent 100%)' }}
-            />
-          </div>
-
-          {/* === BLEND: Gradient halus di tengah layar === */}
-          <div
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(to right, #0D0D0D 0%, #0D0D0D 38%, rgba(13,13,13,0.7) 48%, rgba(13,13,13,0.0) 56%)' }}
-          />
-        </div>
-        <div className="relative z-10 w-full px-8 sm:px-12 lg:px-20 py-32">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            className="max-w-xl"
-          >
-            <motion.p variants={fadeUp} custom={0} className="text-xs uppercase tracking-[0.2em] text-amber mb-4 font-inter">
-              Bengkel Mobil Profesional
-            </motion.p>
-            <motion.h1 variants={fadeUp} custom={1} className="text-4xl sm:text-5xl lg:text-6xl font-rajdhani font-bold text-white leading-tight tracking-tight">
-              TOMSPEED<br />
-              <span className="text-racing">LEVIN MOTOR SPORT</span>
-            </motion.h1>
-            <motion.div variants={fadeUp} custom={2} className="accent-line mt-4 mb-6"></motion.div>
-            <motion.p variants={fadeUp} custom={3} className="text-base sm:text-lg text-gray-300 font-inter leading-relaxed max-w-xl">
-              {t.hero.tagline}
-            </motion.p>
-            <motion.p variants={fadeUp} custom={4} className="text-sm text-gray-500 font-inter mt-2">
-              {t.hero.subtitle}
-            </motion.p>
-            <motion.div variants={fadeUp} custom={5} className="flex flex-wrap gap-4 mt-8">
-              <Link
-                to="/booking"
-                data-testid="hero-cta-booking"
-                className="bg-racing hover:bg-[#D62828] text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-3 rounded-md transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(230,57,70,0.3)] text-sm"
-              >
-                {t.hero.cta}
-              </Link>
-              <Link
-                to="/spare-parts"
-                data-testid="hero-cta-shop"
-                className="bg-transparent border border-white/20 hover:border-white text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-3 rounded-md transition-all duration-300 text-sm"
-              >
-                {t.hero.ctaShop}
-              </Link>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
+      <WorkshopHero />
 
       {/* Services Preview */}
-      <section data-testid="services-preview" className="py-24 bg-[#0D0D0D]">
+      <section data-testid="services-preview" className="py-16 bg-[#0D0D0D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
             <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">{t.nav.services}</p>
@@ -153,7 +65,7 @@ export default function HomePage() {
       </section>
 
       {/* Testimonials */}
-      <section data-testid="testimonials-section" className="py-24 bg-[#080808]">
+      <section data-testid="testimonials-section" className="py-16 bg-[#080808]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
             <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">Testimonials</p>
@@ -189,7 +101,7 @@ export default function HomePage() {
       </section>
 
       {/* Map Section */}
-      <section data-testid="map-section" className="py-24 bg-[#0D0D0D]">
+      <section data-testid="map-section" className="py-16 bg-[#0D0D0D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
             <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">{t.contact.address}</p>

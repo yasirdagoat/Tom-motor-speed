@@ -11,7 +11,7 @@ const fadeUp = {
 };
 
 export default function AboutPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <div data-testid="about-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
@@ -31,7 +31,7 @@ export default function AboutPage() {
             className="rounded-xl overflow-hidden border border-white/10"
           >
             <img
-              src="https://images.unsplash.com/photo-1549047608-55b2fd4b8427?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwzfHxhdXRvJTIwcmVwYWlyJTIwZ2FyYWdlJTIwZGFya3xlbnwwfHx8fDE3NzQ2NzgyMjd8MA&ixlib=rb-4.1.0&q=85&w=800"
+              src="/workshop/05.webp" style={{maxHeight: 540}}
               alt="TomSpeed Workshop"
               className="w-full h-full object-cover"
             />
@@ -71,15 +71,15 @@ export default function AboutPage() {
               <div className="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-white/5">
                 <div className="text-center">
                   <p className="text-2xl font-rajdhani font-bold text-racing">10+</p>
-                  <p className="text-xs text-gray-500 font-inter mt-1">{t.lang === 'id' ? 'Tahun Pengalaman' : 'Years Experience'}</p>
+                  <p className="text-xs text-gray-500 font-inter mt-1">{lang === 'id' ? 'Tahun Pengalaman' : 'Years Experience'}</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-rajdhani font-bold text-amber">1000+</p>
-                  <p className="text-xs text-gray-500 font-inter mt-1">{t.lang === 'id' ? 'Pelanggan Puas' : 'Happy Customers'}</p>
+                  <p className="text-xs text-gray-500 font-inter mt-1">{lang === 'id' ? 'Pelanggan Puas' : 'Happy Customers'}</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-rajdhani font-bold text-white">8</p>
-                  <p className="text-xs text-gray-500 font-inter mt-1">{t.lang === 'id' ? 'Layanan' : 'Services'}</p>
+                  <p className="text-xs text-gray-500 font-inter mt-1">{lang === 'id' ? 'Layanan' : 'Services'}</p>
                 </div>
               </div>
             </div>

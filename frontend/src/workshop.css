@@ -1,0 +1,171 @@
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/fonts/barlow-condensed-800-italic.woff2') format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+:root { color-scheme: dark; scroll-padding-top: 80px; }
+:focus-visible { outline: 3px solid #ffc491; outline-offset: 3px; }
+.text-gray-500 { color: #a5a6ae; }
+.text-racing { color: #ff6269; }
+.bg-racing { background-color: #cb202e; }
+.glass, nav[data-testid] {
+  background: linear-gradient(125deg, #27272ad9, #121214d9);
+  backdrop-filter: blur(20px);
+  border-color: #ffffff21;
+}
+nav[data-testid] { background: #0c0c0fe6; }
+h1.font-rajdhani, h2.font-rajdhani, .wordmark, .pit h1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -.015em;
+}
+.wordmark { display: inline-flex; align-items: center; font-size: 26px; text-transform: uppercase; color: white; }
+.wordmark span, .pit h1 span { color: #ff3c49; }
+.pit-kicker i, .wordmark i {
+  display: inline-block;
+  width: 21px;
+  height: 17px;
+  margin: 0 10px 0 3px;
+  transform: skew(-24deg);
+  background: repeating-linear-gradient(90deg, #f63844 0 5px, transparent 5px 8px);
+}
+.pit {
+  background: radial-gradient(ellipse at 55% 15%, #45161c75, transparent 55%), linear-gradient(110deg,#080809,#19191c);
+  padding-top: 64px;
+  overflow: hidden;
+  border-bottom: 1px solid #ffffff21;
+}
+.pit-inner, .pit-meta {
+  margin: auto;
+  width: min(1216px, 90%);
+  display: flex;
+  align-items: center;
+}
+.pit-inner { position: relative; min-height: clamp(535px, 72svh, 740px); }
+.pit-copy { z-index: 1; padding: 64px 0; width: 56%; }
+.pit-kicker {
+  display: flex;
+  align-items: center;
+  color: #eee;
+  font-weight: bold;
+  font-size: 12px;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.pit h1 { margin: 23px 0 28px -.02em; font-size: min(11vw,150px); line-height: .84; letter-spacing: -.035em; color: white; }
+.pit h1 small { display: block; font-size: .48em; letter-spacing: .017em; margin-top: .18em; }
+.pit-summary { font-size: 18px; line-height: 1.6; color: #cccbd0; max-width: min(86%,460px); }
+.pit-links, .pit-links a, .film-controls, .film-controls button, .pit-meta > * { display: flex; align-items: center; gap: 10px; }
+.pit-links { margin-top: 32px; flex-wrap: wrap; }
+.pit-links a {
+  padding: 15px 22px;
+  font-size: 15px;
+  border-radius: 8px;
+  color: white;
+  background: #ffffff0b;
+  box-shadow: inset 0 0 0 1px #ffffff40;
+  font-weight: bold;
+  transition: transform .2s, background-color .2s;
+}
+.pit-links a:first-child { background: linear-gradient(115deg,#df2536,#b71522); }
+.pit-links a:hover { transform: translateY(-3px); background-color: #ffffff24; }
+.pit-film {
+  position: absolute;
+  inset: 0 calc(50% - 50vw) 0 48%;
+  background: linear-gradient(170deg,#ff3947,#620512);
+  clip-path: polygon(19% 0,100% 0,100% 100%,0 100%);
+}
+.pit-film video, .pit-film::after {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 33%;
+  clip-path: polygon(calc(19% + 6px) 0,100% 0,100% 100%,6px 100%);
+}
+.pit-film::after { content: ''; inset: 0; background: linear-gradient(0deg,#080809bc,transparent 50%),linear-gradient(105deg,#23090955,transparent); pointer-events:none; }
+.film-controls {
+  position: absolute;
+  bottom: 7%;
+  left: 19%;
+  width: min(70%,430px);
+  z-index: 1;
+  background: #17171a9e;
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff42;
+  color: white;
+  border-radius: 14px;
+  padding: 10px;
+  gap: 3px;
+}
+.film-controls button { width: 44px; height: 44px; justify-content: center; border-radius: 50%; font-size: 21px; }
+.film-controls button:first-child { background: white; color: #131315; }
+.film-controls button:hover { background: #ca2430; color: white; }
+.film-controls p { flex: 1; padding-left: 10px; font-size: 14px; font-weight: bold; }
+.film-controls small { display: block; letter-spacing: .18em; color: #e2e2e2; font-size: 11px; }
+.pit-meta { border-top: 1px solid #ffffff24; padding: 22px 0; gap: 40px; font-size: 14px; color: #dedee2; }
+.pit-meta svg:first-child { color: #ff5965; font-size: 21px; }
+.pit-meta a:hover { text-decoration: underline; }
+@media (max-width: 990px) {
+  .pit-links a { font-size: 13px; padding: 13px; }
+  .pit-summary { font-size: 16px; }
+  .film-controls { width: 80%; left: 12%; }
+}
+@media (max-width: 760px) {
+  .pit-inner { flex-direction: column; }
+  .pit-copy { width: 100%; padding: 43px 0 28px; }
+  .pit h1 { font-size: 19vw; margin: 17px 0 20px; }
+  .pit-summary { max-width: 100%; font-size: 15px; }
+  .pit-kicker { font-size: 10px; }
+  .pit-links { margin-top: 22px; gap: 8px; }
+  .pit-links a { padding: 13px 9px; justify-content: center; flex: 1; gap: 5px; font-size: clamp(11px,3.35vw,14px); }
+  .pit-film { position: relative; inset: auto; height: clamp(330px,92vw,460px); width: 100%; clip-path: none; border-radius: 14px; }
+  .pit-film video, .pit-film::after { clip-path: none; }
+  .film-controls { width: 92%; left: 4%; bottom: 4%; padding: 7px; }
+  .film-controls p { font-size: 12px; }
+  .pit-meta { flex-direction: column; align-items: start; gap: 12px; border: none; font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pit-copy > * { animation: launch .55s cubic-bezier(.2,.7,.3,1) both; }
+  .pit-copy h1 { animation-delay: .06s; }
+  .pit-summary { animation-delay: .12s; }
+  .pit-links { animation-delay: .18s; }
+  .pit-film video { animation: roll .65s ease-out; }
+  @keyframes launch { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes roll { from { opacity: .5; transform: scale(1.04); } }
+}
+
+@media (max-width: 1023px) {
+  nav[data-testid] > div:first-child { padding-right: 62px; }
+  [data-testid="whatsapp-fab"] {
+    width: 36px;
+    height: 36px;
+    top: 14px;
+    right: 14px;
+    box-shadow: none;
+  }
+  [data-testid="whatsapp-fab"] svg { width: 22px; }
+}
+@media (max-width: 420px) {
+  .wordmark { font-size: 21px; }
+  nav[data-testid] .wordmark i { display: none; }
+  nav[data-testid] [data-testid="lang-toggle"] { padding-inline: 7px; }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .pit-links a { padding-inline: 10px; }
+}
+.pit-film { overflow: hidden; }

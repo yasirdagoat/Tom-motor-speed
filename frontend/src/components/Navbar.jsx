@@ -11,6 +11,11 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
 
+  React.useEffect(() => {
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   const links = [
     { to: '/', label: t.nav.home },
     { to: '/layanan', label: t.nav.services },
@@ -28,14 +33,11 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" data-testid="logo-link" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-racing rounded-md flex items-center justify-center">
-              <span className="font-rajdhani font-bold text-white text-sm">TS</span>
-            </div>
-            <span className="font-rajdhani font-bold text-lg text-white tracking-wider uppercase hidden sm:block">TomSpeed</span>
+            <span className="wordmark"><i />Tom<span>Speed</span></span>
           </Link>
 
           {/* Desktop Links */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
             {links.map(link => (
               <Link
                 key={link.to}
@@ -63,7 +65,7 @@ export default function Navbar() {
 
             <Link
               to="/cart"
-              data-testid="cart-link"
+              data-testid="cart-link" aria-label={t.cart.title}
               className="relative p-2 text-gray-400 hover:text-white transition-colors"
             >
               <ShoppingCart size={20} />
@@ -75,9 +77,9 @@ export default function Navbar() {
             </Link>
 
             <button
-              data-testid="mobile-menu-toggle"
+              data-testid="mobile-menu-toggle" aria-label="Menu" aria-expanded={open}
               onClick={() => setOpen(!open)}
-              className="md:hidden p-2 text-gray-400 hover:text-white"
+              className="lg:hidden p-2 text-gray-400 hover:text-white"
             >
               {open ? <X size={20} /> : <List size={20} />}
             </button>
@@ -92,7 +94,7 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-[#0D0D0D]/95 backdrop-blur-xl border-b border-white/10"
+            className="lg:hidden bg-[#0D0D0D]/95 backdrop-blur-xl border-b border-white/10"
           >
             <div className="px-4 py-4 space-y-1">
               {links.map(link => (

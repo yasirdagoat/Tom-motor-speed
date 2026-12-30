@@ -1,13 +1,11 @@
+import { Link } from 'react-router-dom';
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { motion } from 'framer-motion';
 import { Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package } from '@phosphor-icons/react';
 
 const serviceIcons = [Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package];
-const serviceImages = [
-  'https://images.unsplash.com/photo-1770656505709-fd97236989b9?w=600',
-  'https://images.pexels.com/photos/5276374/pexels-photo-5276374.jpeg?auto=compress&w=600',
-];
+const serviceImages = ['/workshop/09.webp', '/workshop/12.webp'];
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -15,7 +13,7 @@ const fadeUp = {
 };
 
 export default function ServicesPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <div data-testid="services-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
@@ -46,6 +44,9 @@ export default function ServicesPage() {
                 <div>
                   <h3 className="font-rajdhani font-bold text-white text-xl">{service.name}</h3>
                   <p className="text-sm text-gray-400 font-inter mt-1 leading-relaxed">{service.desc}</p>
+                  <Link className="inline-block mt-3 text-sm font-bold text-racing hover:underline" to={'/booking?service=' + i}>
+                    {t.nav.booking} · {service.name}
+                  </Link>
                 </div>
               </motion.div>
             );
@@ -60,7 +61,7 @@ export default function ServicesPage() {
           className="mt-16 glass rounded-xl p-8 text-center"
         >
           <h3 className="font-rajdhani font-bold text-white text-xl">
-            {t.lang === 'id' ? 'Merek yang Dilayani' : 'Brands We Serve'}
+            {lang === 'id' ? 'Merek yang Dilayani' : 'Brands We Serve'}
           </h3>
           <div className="accent-line mx-auto mt-3 mb-6"></div>
           <div className="flex flex-wrap justify-center gap-4">
