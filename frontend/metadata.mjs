@@ -9,7 +9,7 @@ const schema = {
   '@id': site + '/#bengkel',
   url: site + '/',
   name: workshop.name,
-  address: workshop.address,
+  address: workshop.postalAddress,
   telephone: workshop.telephone,
   geo: { '@type': 'GeoCoordinates', latitude: workshop.latitude, longitude: workshop.longitude },
   openingHours: 'Mo-Sa 08:00-17:00',
