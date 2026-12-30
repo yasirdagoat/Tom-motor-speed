@@ -72,7 +72,7 @@ export default function ServicesPage() {
               key={i}
               className="rounded-xl overflow-hidden border border-white/10"
             >
-              <img src={img} loading="lazy" alt={i === 0 ? 'Oli mesin di bengkel TomSpeed Bandung' : 'Pemeriksaan rem di bengkel TomSpeed Bandung'} className="w-full h-64 object-cover" />
+              <img src={img} loading="lazy" decoding="async" alt={i === 0 ? 'Oli mesin di bengkel TomSpeed Bandung' : 'Pemeriksaan rem di bengkel TomSpeed Bandung'} className="w-full h-64 object-cover" />
             </div>
           ))}
         </div>

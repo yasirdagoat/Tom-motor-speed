@@ -25,6 +25,7 @@ export default function BookingPage() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const availableTimes = date?.getDay() === 6 ? timeSlots.filter(time => time < '15:00') : timeSlots;
   const serviceOptions = t.services.items.map(s => s.name);
 
   const service = serviceOptions[form.layanan];
@@ -34,6 +35,7 @@ export default function BookingPage() {
   };
 
   const handleDateSelect = (selectedDate) => {
+    if (selectedDate?.getDay() === 6 && form.waktu >= '15:00') handleChange('waktu', '');
     setDate(selectedDate);
     handleChange('tanggal', selectedDate ? format(selectedDate, 'yyyy-MM-dd') : '');
   };
@@ -44,7 +46,7 @@ export default function BookingPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.nama || !form.telepon || !form.merek_mobil || !service || !form.tanggal) {
+    if (!form.nama || !form.telepon || !form.merek_mobil || !service || !form.tanggal || !availableTimes.includes(form.waktu)) {
       toast.error(lang === 'id' ? 'Mohon lengkapi semua field wajib' : 'Please fill all required fields');
       return;
     }
@@ -192,12 +194,12 @@ export default function BookingPage() {
             </div>
             <div>
               <label htmlFor="booking-time" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.time}</label>
-              <Select defaultValue="08:00" onValueChange={v => handleChange('waktu', v)}>
+              <Select value={form.waktu} onValueChange={v => handleChange('waktu', v)}>
                 <SelectTrigger id="booking-time" data-testid="booking-time" className="bg-[#1A1A1A] border-white/10 text-white h-10">
-                  <SelectValue />
+                  <SelectValue placeholder={t.booking.time} />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
-                  {timeSlots.map(ts => (
+                  {availableTimes.map(ts => (
                     <SelectItem key={ts} value={ts} className="text-gray-200 focus:bg-white/10 focus:text-white">{ts} WIB</SelectItem>
                   ))}
                 </SelectContent>

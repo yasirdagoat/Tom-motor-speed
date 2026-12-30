@@ -31,7 +31,10 @@ function Clip({ file, label, id, active }) {
     if (!player.paused) return player.pause();
     if (active.current !== player) active.current?.pause();
     active.current = player;
-    if (!player.src) player.src = '/workshop/' + file + '.mp4';
+    if (!player.src) {
+      player.poster = poster;
+      player.src = '/workshop/' + file + '.mp4';
+    }
     setError(false);
     try {
       await player.play();
@@ -43,12 +46,12 @@ function Clip({ file, label, id, active }) {
   return (
     <figure className="clip">
       <video ref={ref} playsInline muted preload="none" loading="lazy"
-        aria-label={label} poster={poster}
+        aria-label={label}
         onPlaying={() => setStarted(true)}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setStarted(false); }} />
       {/* Some browsers never paint a poster until the video has a source. */}
-      {!started && <img loading="lazy" src={poster} width="360" height="640" alt="" />}
+      {!started && <img loading="lazy" decoding="async" src={poster} width="360" height="640" alt="" />}
       <button type="button" data-testid={'play-' + file} aria-label={action + ' · ' + label} onClick={toggle}>
         <span>{playing ? <Pause weight="fill"/> : <Play weight="fill"/>}</span>
       </button>

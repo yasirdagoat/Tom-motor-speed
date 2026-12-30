@@ -10,6 +10,7 @@
 
 # production
 /build
+/.ssg
 
 # misc
 .DS_Store

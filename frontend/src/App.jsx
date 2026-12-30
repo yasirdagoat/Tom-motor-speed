@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, StaticRouter, Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { CartProvider } from './context/CartContext';
 import { Toaster } from './components/ui/sonner';
@@ -15,11 +15,12 @@ const BookingPage = React.lazy(() => import('./pages/BookingPage'));
 const ContactPage = React.lazy(() => import('./pages/ContactPage'));
 const AboutPage = React.lazy(() => import('./pages/AboutPage'));
 
-function App() {
+function App({ path }) {
+  const Router = import.meta.env.SSR ? StaticRouter : BrowserRouter;
   return (
     <LanguageProvider>
       <CartProvider>
-        <BrowserRouter>
+        <Router location={path}>
           <div className="min-h-screen bg-[#0D0D0D]">
             <Navbar />
             <React.Suspense fallback={<div className="min-h-screen pt-24 text-center text-white" role="status">TomSpeed…</div>}>
@@ -38,7 +39,7 @@ function App() {
             <WhatsAppFAB />
             <Toaster position="top-right" richColors />
           </div>
-        </BrowserRouter>
+        </Router>
       </CartProvider>
     </LanguageProvider>
   );

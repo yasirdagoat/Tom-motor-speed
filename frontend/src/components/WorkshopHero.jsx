@@ -12,7 +12,7 @@ export default function WorkshopHero() {
       <div className="pit-inner">
         <div className="pit-copy">
           <p className="pit-kicker"><i />{id ? 'Bengkel mobil' : 'Auto workshop'} · Bandung</p>
-          <h1>Tom<span>Speed</span><small>Levin Motor Sport</small></h1>
+          <h1>Tom<span>Speed</span> <small>Levin Motor Sport</small></h1>
           <p className="pit-summary">{id
             ? 'Tune up injeksi, diagnosa mesin, dan pemeriksaan emisi di Jalan Peta, Bandung. Pilih layanan dan ajukan jadwal servis.'
             : 'Fuel injection tune-ups, engine diagnostics and emissions checks on Jalan Peta, Bandung. Choose a service and request a time.'}</p>

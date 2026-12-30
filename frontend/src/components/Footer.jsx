@@ -58,7 +58,7 @@ export default function Footer() {
 
         <div className="border-t border-white/5 pt-8 text-center">
           <p className="text-xs text-gray-500">
-            &copy; {new Date().getFullYear()} TomSpeed Levin Motor Sport. {t.footer.allRights}
+            &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> TomSpeed Levin Motor Sport. {t.footer.allRights}
           </p>
         </div>
       </div>

@@ -6,6 +6,7 @@ Pass --production for a read-only live check. All writes are intercepted.
 """
 
 import argparse
+import json
 import re
 from urllib.parse import unquote, urlparse
 
@@ -15,8 +16,8 @@ from playwright.sync_api import expect, sync_playwright
 SITE = "http://127.0.0.1:3011"
 API = "http://127.0.0.1:8011/api"
 WHATSAPP = "https://wa.me/6282126376545"
-MAPS = "https://maps.app.goo.gl/XpwjqTgPsKKRaFvCA"
-ADDRESS = "Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung, Jawa Barat 40233"
+MAPS = "https://maps.app.goo.gl/TiF2rv5gVB1UrzXf6"
+ADDRESS = "Jl. Peta No.240, Suka Asih, Bojongloa Kaler, Kota Bandung 40233"
 BRANDS = {"Toyota", "Mitsubishi", "Honda", "Mazda", "Suzuki", "Daewoo", "Kia", "Nissan", "Lexus", "Hyundai"}
 
 
@@ -123,7 +124,7 @@ def navigation(page, mobile):
         if view == "contact":
             card = ui("business-card")
             expect(card).to_be_visible()
-            expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("(022) 6046910")
+            expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("+62 22 6046910")
             expect(card.locator(f'a[href="{MAPS}"]').first).to_contain_text(ADDRESS)
             expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)
             if "@" in card.inner_text():
@@ -156,9 +157,10 @@ def gallery(page):
         caption = figure.locator("figcaption")
         expect(caption).to_be_visible()
         assert caption.inner_text().strip()
-        video = section.locator(f'video[poster$="/{clip}.webp"]')
+        video = figure.locator("video")
         expect(video).to_be_visible()
         control.click()
+        expect(video).to_have_attribute("poster", f"/workshop/{clip}.webp")
         wait_for_value(page, """id => [...document.querySelectorAll('video')].some(
             v => v.currentSrc.endsWith('/' + id + '.mp4') && !v.paused &&
                  v.currentTime > 0 && v.videoWidth > 0 && !v.error)""", arg=clip)
@@ -320,6 +322,25 @@ def payment_status(page):
     check_page(page, "spare-parts-page")
 
 
+def public_html(browser):
+    page = browser.new_page(java_script_enabled=False)
+    page.route("**/*", site_only)
+    for path in ["/", "/layanan", "/spare-parts", "/booking", "/kontak", "/tentang"]:
+        response = page.goto(SITE + path, wait_until="domcontentloaded")
+        assert response.status == 200
+        expect(page.locator("main h1")).to_have_count(1)
+        expect(page.locator("footer")).to_contain_text(ADDRESS)
+        expect(page.locator("img:not([alt])")).to_have_count(0)
+        schema = json.loads(page.locator('script[type="application/ld+json"]').text_content())
+        assert schema["@type"] == "AutoRepair" and schema["hasMap"] == MAPS
+        assert schema["openingHours"] == ["Mo-Fr 08:00-17:00", "Sa 08:00-15:00"]
+        assert not {"review", "aggregateRating"} & schema.keys()
+        if path == "/":
+            for phrase in ["Tune up injeksi", "diagnosa mesin", "pemeriksaan emisi"]:
+                expect(page.locator("main")).to_contain_text(phrase)
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--production", action="store_true", help="Mock all writes and use public URLs")
@@ -328,6 +349,7 @@ if __name__ == "__main__":
         API = "https://tomspeed-api.onrender.com/api"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", args=["--headless=new"])
+        public_html(browser)
         for width in (1440, 390):
             mobile = width == 390
             page = browser.new_page(viewport={"width": width, "height": 844},

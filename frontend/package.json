@@ -55,8 +55,8 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build && node metadata.mjs",
-    "preview": "vite preview",
+    "build": "vite build && vite build --ssr src/prerender.jsx --outDir .ssg && node metadata.mjs",
+    "preview": "vite preview --outDir build",
     "test": "python ../e2e/check.py"
   },
   "browserslist": {
