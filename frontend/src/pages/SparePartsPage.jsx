@@ -84,6 +84,9 @@ export default function SparePartsPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <h1 className="text-4xl sm:text-5xl font-rajdhani font-bold">{t.spareParts.title}</h1>
+          <p className="max-w-xl mt-3 text-gray-300">{lang === 'id'
+            ? 'Cari komponen berdasarkan nama atau kategori. Cocokkan tipe mesin dan tahun mobil dengan bengkel sebelum memesan.'
+            : 'Search by part name or category. Confirm your engine model and vehicle year with the workshop before ordering.'}</p>
           <Link to="/cart" className="inline-flex items-center gap-2 py-3 text-sm text-amber hover:underline">
             <ShoppingCart size={20} />{t.cart.title} ({itemCount})
           </Link>

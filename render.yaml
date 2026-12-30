@@ -17,7 +17,7 @@ services:
       - key: DB_NAME
         value: tomspeed_db
       - key: CORS_ORIGINS
-        sync: false  # Set after frontend URL is known
+        value: https://tomspeed-web.onrender.com
       - key: STRIPE_API_KEY
         sync: false  # Set manually in dashboard
       - key: STRIPE_WEBHOOK_SECRET
@@ -37,7 +37,7 @@ services:
     staticPublishPath: build
     envVars:
       - key: REACT_APP_BACKEND_URL
-        sync: false  # Set after backend URL is known
+        value: https://tomspeed-api.onrender.com
       - key: NODE_VERSION
         value: "24.18.0"
     headers:

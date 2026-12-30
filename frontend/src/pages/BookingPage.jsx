@@ -1,3 +1,4 @@
+import { carBrands } from '../lib/workshop.mjs';
 import { useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
@@ -10,7 +11,6 @@ import { id as idLocale } from 'date-fns/locale';
 import { API_URL } from '../lib/utils-app';
 import { toast } from 'sonner';
 
-const carBrands = ['Honda', 'Toyota', 'Mitsubishi', 'Daihatsu', 'Suzuki', 'Nissan', 'BMW', 'Mercedes', 'Lainnya'];
 const timeSlots = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
 
 export default function BookingPage() {
@@ -79,7 +79,7 @@ export default function BookingPage() {
       <div data-testid="booking-success" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D] flex items-center justify-center">
         <div data-reveal="" className="glass rounded-xl p-12 text-center max-w-md mx-4">
           <CheckCircle size={48} weight="fill" className="text-green-500 mx-auto mb-4" />
-          <h2 className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h2>
+          <h1 className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h1>
           <p className="mt-3">{service} · {form.tanggal} · {form.waktu} WIB</p>
           <a
             href={`https://wa.me/6282126376545?text=${encodeURIComponent(`Halo TomSpeed, saya ${form.nama} sudah booking servis ${service} untuk tanggal ${form.tanggal} pukul ${form.waktu} WIB`)}`}

@@ -9,9 +9,9 @@ export default function WhatsAppFAB() {
       rel="noopener noreferrer"
       aria-label="WhatsApp TomSpeed"
       data-testid="whatsapp-fab"
-      className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-500/30 transition-all duration-300 hover:scale-110"
+      className="fixed top-3.5 right-3.5 z-50 w-9 h-9 bg-green-600 hover:bg-green-700 rounded-full flex items-center justify-center transition-colors"
     >
-      <WhatsappLogo size={28} weight="fill" className="text-white" />
+      <WhatsappLogo size={22} weight="fill" className="text-white" />
     </a>
   );
 }

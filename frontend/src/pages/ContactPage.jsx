@@ -1,3 +1,4 @@
+import WorkshopMap from '../components/WorkshopMap';
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { PaperPlaneRight, CheckCircle } from '@phosphor-icons/react';
@@ -49,7 +50,7 @@ export default function ContactPage() {
     <div data-testid="contact-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div data-reveal="">
-          <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">Contact</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">{t.nav.contact}</p>
           <h1 className="text-4xl sm:text-5xl font-rajdhani font-bold text-white mt-2">{t.contact.title}</h1>
           <div className="accent-line mt-4 mb-2"></div>
           <p className="text-sm text-gray-400 font-inter mt-4">{t.contact.subtitle}</p>
@@ -59,6 +60,7 @@ export default function ContactPage() {
           {/* Contact Info */}
           <div data-reveal="" className="space-y-6">
             <BusinessCard />
+            <WorkshopMap />
           </div>
 
           {/* Contact Form */}
@@ -66,7 +68,7 @@ export default function ContactPage() {
             {sent ? (
               <div className="glass rounded-xl p-12 text-center h-full flex flex-col items-center justify-center">
                 <CheckCircle size={48} weight="fill" className="text-green-500 mb-4" />
-                <h3 className="font-rajdhani font-bold text-white text-xl">{t.contact.messageSent}</h3>
+                <h2 className="font-rajdhani font-bold text-white text-xl">{t.contact.messageSent}</h2>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="glass rounded-xl p-6 space-y-5">

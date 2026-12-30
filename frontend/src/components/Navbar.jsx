@@ -1,3 +1,4 @@
+import { pages, site } from '../lib/metadata.mjs';
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
@@ -13,6 +14,17 @@ export default function Navbar() {
   React.useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
+    const path = location.pathname.replace(/\/$/, '') || '/';
+    const [title, description, robots = 'index,follow'] = pages[path] || pages['/'];
+    document.title = title;
+    for (const [key, value] of Object.entries({
+      description, robots, 'og:title': title, 'og:description': description, 'og:url': site + path,
+    })) {
+      const tag = document.querySelector('meta[name="' + key + '"], meta[property="' + key + '"]');
+      if (tag) tag.content = value;
+    }
+    const canonical = document.querySelector('link[rel=canonical]');
+    if (canonical) canonical.href = site + path;
   }, [location.pathname]);
 
   const links = [

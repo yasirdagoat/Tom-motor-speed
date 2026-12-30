@@ -1,0 +1,41 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { site, pages } from './src/lib/metadata.mjs';
+import { workshop } from './src/lib/workshop.mjs';
+
+const template = await readFile('build/index.html', 'utf8');
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'AutoRepair',
+  '@id': site + '/#bengkel',
+  url: site + '/',
+  name: workshop.name,
+  address: workshop.address,
+  telephone: workshop.telephone,
+  geo: { '@type': 'GeoCoordinates', latitude: workshop.latitude, longitude: workshop.longitude },
+  openingHours: 'Mo-Sa 08:00-17:00',
+  hasMap: workshop.maps,
+  image: site + '/workshop/13.webp',
+};
+
+for (const [path, [title, description, robots = 'index,follow']] of Object.entries(pages)) {
+  const url = site + path;
+  const tags = [
+    '<title>' + title + '</title>',
+    '<meta name="description" content="' + description + '">',
+    '<meta name="robots" content="' + robots + '">',
+    '<link rel="canonical" href="' + url + '">',
+    '<meta property="og:title" content="' + title + '">',
+    '<meta property="og:description" content="' + description + '">',
+    '<meta property="og:url" content="' + url + '">',
+    '<meta property="og:image" content="' + schema.image + '">',
+    '<meta property="og:image:alt" content="Papan bengkel TomSpeed di Jalan Peta, Bandung">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:locale" content="id_ID">',
+    '<meta property="og:site_name" content="' + workshop.name + '">',
+    '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>',
+  ];
+  const html = template.replace(/<title>.*?<\/title>/, tags.join('\n    '));
+  const file = 'build' + (path === '/' ? '/index' : path) + '.html';
+  await mkdir(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  await writeFile(file, html);
+}

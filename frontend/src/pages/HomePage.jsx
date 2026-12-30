@@ -1,11 +1,13 @@
+import WorkshopMap from '../components/WorkshopMap';
+import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
 import WorkshopGallery from '../components/WorkshopGallery';
 import WorkshopHero from '../components/WorkshopHero';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package, ArrowRight } from '@phosphor-icons/react';
+import { Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package, ArrowRight } from '@phosphor-icons/react';
 
-const serviceIcons = [Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package];
+const serviceIcons = [Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package];
 
 
 export default function HomePage() {
@@ -67,24 +69,19 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 rounded-xl overflow-hidden border border-white/10">
-              <a className="directions" href="https://www.google.com/maps?q=-6.9300839,107.5876162" target="_blank" rel="noopener noreferrer">
-                <img src="/workshop/13.webp" alt="" loading="lazy" />
-                <span>{t.contact.address} · Google Maps <ArrowRight /></span>
-              </a>
-            </div>
+            <div className="lg:col-span-2"><WorkshopMap /></div>
             <div className="glass rounded-xl p-6">
-              <h3 className="font-rajdhani font-bold text-white text-xl mb-4">{t.contact.title}</h3>
+              <h3 className="font-rajdhani font-bold text-white text-xl mb-4">{workshop.name}</h3>
               <div className="space-y-4 text-sm font-inter">
                 <div>
                   <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">{t.contact.address}</p>
-                  <a href="https://www.google.com/maps?q=-6.9300839,107.5876162" target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors">
-                    Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung, Jawa Barat 40233
+                  <a href={workshop.maps} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors">
+                    {workshop.address}
                   </a>
                 </div>
                 <div>
                   <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">{t.contact.phone}</p>
-                  <a href="tel:082126376545" className="text-gray-300 hover:text-white transition-colors">082126376545</a>
+                  <a href={'tel:' + workshop.telephone} className="text-gray-300 hover:text-white transition-colors">{workshop.phone}</a>
                 </div>
                 <div>
                   <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">{t.contact.whatsapp}</p>

@@ -109,17 +109,8 @@ h1.font-rajdhani, h2.font-rajdhani, .wordmark, .pit h1 {
   @keyframes roll { from { opacity: .5; transform: scale(1.04); } }
 }
 
-@media (max-width: 1023px) {
-  nav[data-testid] > div:first-child { padding-right: 62px; }
-  [data-testid="whatsapp-fab"] {
-    width: 36px;
-    height: 36px;
-    top: 14px;
-    right: 14px;
-    box-shadow: none;
-  }
-  [data-testid="whatsapp-fab"] svg { width: 22px; }
-}
+nav[data-testid] > div:first-child { padding-right: 62px; }
+[data-testid="whatsapp-fab"] { right: max(14px, calc(50% - 626px)); }
 @media (max-width: 420px) {
   .wordmark { font-size: 21px; }
   nav[data-testid] .wordmark i { display: none; }
@@ -145,8 +136,8 @@ h1.font-rajdhani, h2.font-rajdhani, .wordmark, .pit h1 {
 }
 .garage { padding: 64px 0; background: linear-gradient(155deg,#211417,#09090b 32%); }
 .clip-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 18px; }
-.clip { position: relative; overflow: hidden; border-radius: 14px; background: #222; aspect-ratio: 9/14; }
-.clip video { width: 100%; height: 100%; object-fit: cover; }
+.clip { position: relative; overflow: hidden; border-radius: 14px; background: #222; aspect-ratio: 9/16; }
+.clip video, .clip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .clip button {
   position: absolute;
   inset: 0;

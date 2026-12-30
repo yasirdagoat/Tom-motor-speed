@@ -1,3 +1,4 @@
+import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
@@ -17,18 +18,18 @@ export default function Footer() {
                 <span className="font-rajdhani font-bold text-white">TS</span>
               </div>
               <div>
-                <h3 className="font-rajdhani font-bold text-white text-lg tracking-wider">TOMSPEED</h3>
+                <h2 className="font-rajdhani font-bold text-white text-lg tracking-wider">TOMSPEED</h2>
                 <p className="text-xs text-gray-500">Levin Motor Sport</p>
               </div>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed">
-              {t.hero.subtitle}
+              {workshop.name}
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.nav.services}</h4>
+            <h2 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.nav.services}</h2>
             <div className="accent-line mb-4"></div>
             <div className="space-y-2">
               <Link to="/layanan" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.services}</Link>
@@ -40,16 +41,16 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.contact.title}</h4>
+            <h2 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.contact.title}</h2>
             <div className="accent-line mb-4"></div>
             <div className="space-y-3">
-              <a href="https://www.google.com/maps?q=-6.9300839,107.5876162" target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+              <a href={workshop.maps} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                 <MapPin size={16} className="mt-0.5 text-racing flex-shrink-0" />
-                Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung 40233
+                {workshop.address}
               </a>
-              <a href="tel:082126376545" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+              <a href={'tel:' + workshop.telephone} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                 <Phone size={16} className="text-racing" />
-                082126376545
+                {workshop.phone}
               </a>
               <a href="https://wa.me/6282126376545" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                 <WhatsappLogo size={16} className="text-green-500" />

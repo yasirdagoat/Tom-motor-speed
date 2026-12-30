@@ -1,9 +1,10 @@
+import { carBrands } from '../lib/workshop.mjs';
 import { Link } from 'react-router-dom';
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package } from '@phosphor-icons/react';
+import { Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package } from '@phosphor-icons/react';
 
-const serviceIcons = [Wrench, Engine, Drop, MapTrifold, Thermometer, Cpu, CarSimple, Package];
+const serviceIcons = [Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package];
 const serviceImages = ['/workshop/09.webp', '/workshop/12.webp'];
 
 
@@ -20,7 +21,9 @@ export default function ServicesPage() {
           <p className="text-sm text-gray-400 font-inter mt-4 max-w-lg">{t.services.subtitle}</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
+        <section data-testid="specialties" className="mt-12">
+          <h2 className="font-rajdhani text-4xl text-white mb-6">{lang === 'id' ? 'Spesialisasi Kami' : 'Our specialties'}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {t.services.items.map((service, i) => {
             const Icon = serviceIcons[i];
             return (
@@ -43,22 +46,24 @@ export default function ServicesPage() {
           })}
         </div>
 
+        </section>
+
         {/* Brands */}
-        <div data-reveal=""
+        <section data-testid="car-brands" data-reveal=""
           className="mt-16 glass rounded-xl p-8 text-center"
         >
-          <h3 className="font-rajdhani font-bold text-white text-xl">
-            {lang === 'id' ? 'Merek yang Dilayani' : 'Brands We Serve'}
-          </h3>
+          <h2 className="font-rajdhani font-bold text-white text-3xl">
+            {lang === 'id' ? 'Mobil yang Kami Layani' : 'Brands We Serve'}
+          </h2>
           <div className="accent-line mx-auto mt-3 mb-6"></div>
-          <div className="flex flex-wrap justify-center gap-4">
-            {['Honda', 'Toyota', 'Mitsubishi', 'Daihatsu', 'Suzuki', 'Nissan', 'BMW', 'Mercedes'].map(brand => (
-              <span key={brand} className="px-4 py-2 bg-white/5 border border-white/10 rounded-md text-sm text-gray-300 font-inter">
+          <ul className="flex flex-wrap justify-center gap-4">
+            {carBrands.map(brand => (
+              <li key={brand} className="px-4 py-2 bg-white/5 border border-white/10 rounded-md text-sm text-gray-300 font-inter">
                 {brand}
-              </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
 
         {/* Gallery */}
         <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -67,7 +72,7 @@ export default function ServicesPage() {
               key={i}
               className="rounded-xl overflow-hidden border border-white/10"
             >
-              <img src={img} alt="Workshop" className="w-full h-64 object-cover" />
+              <img src={img} loading="lazy" alt={i === 0 ? 'Oli mesin di bengkel TomSpeed Bandung' : 'Pemeriksaan rem di bengkel TomSpeed Bandung'} className="w-full h-64 object-cover" />
             </div>
           ))}
         </div>

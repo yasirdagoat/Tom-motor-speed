@@ -15,6 +15,9 @@ from playwright.sync_api import expect, sync_playwright
 SITE = "http://127.0.0.1:3011"
 API = "http://127.0.0.1:8011/api"
 WHATSAPP = "https://wa.me/6282126376545"
+MAPS = "https://maps.app.goo.gl/XpwjqTgPsKKRaFvCA"
+ADDRESS = "Jl. Peta No.240, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung, Jawa Barat 40233"
+BRANDS = {"Toyota", "Mitsubishi", "Honda", "Mazda", "Suzuki", "Daewoo", "Kia", "Nissan", "Lexus", "Hyundai"}
 
 
 def site_only(route):
@@ -26,6 +29,9 @@ def site_only(route):
                           headers={"Access-Control-Allow-Origin": SITE}, json={})
             return
         route.continue_()
+    elif route.request.url.startswith("https://www.google.com/maps/embed"):
+        # The network smoke test loads the real cross-origin map separately.
+        route.fulfill(content_type="text/html", body="<html></html>")
     else:
         route.abort()
 
@@ -41,6 +47,23 @@ def check_page(page, test_id):
                                 "/cart", "/checkout/success", "/tomspeed-card.png") and not url.netloc, link
         else:
             assert url.scheme in ("https", "tel", "mailto"), link
+            if "maps" in link:
+                assert link == MAPS, link
+            if url.scheme == "tel":
+                assert link == "tel:+62226046910", link
+            if url.netloc == "wa.me":
+                assert link.split("?")[0] == WHATSAPP, link
+
+
+def check_map(section):
+    expect(section.locator(f'a[href="{MAPS}"]').first).to_be_visible()
+    frame = section.locator("iframe")
+    expect(frame).to_be_visible()
+    src = unquote(frame.get_attribute("src"))
+    assert src.startswith("https://www.google.com/maps/embed"), src
+    assert "!2d107.5876117!3d-6.9292954" in src, src
+    assert "BENGKEL MOBIL TOMSPEED LEVIN MOTOR SPORT" in src, src
+    assert frame.get_attribute("title")
 
 
 def navigation(page, mobile):
@@ -54,7 +77,9 @@ def navigation(page, mobile):
     assert ui("services-preview").evaluate(
         "s => s.nextElementSibling?.dataset.testid === 'workshop-gallery'")
     expect(ui("whatsapp-fab")).to_have_attribute("href", re.compile(re.escape(WHATSAPP)))
-    expect(ui("map-section").locator('a[href^="https://www.google.com/maps"]').first).to_be_visible()
+    check_map(ui("map-section"))
+    expect(hero.locator(f'a[href="{MAPS}"]')).to_be_visible()
+    expect(ui("footer").locator(f'a[href="{MAPS}"]')).to_contain_text(ADDRESS)
     expect(ui("map-cta-booking")).to_have_attribute("href", "/booking")
     expect(ui("footer")).to_be_visible()
     cta = ui("hero-cta-booking")
@@ -72,6 +97,15 @@ def navigation(page, mobile):
             ui("mobile-menu-toggle").click()
         ui(("mobile-nav-" if mobile else "nav-") + target).click()
         check_page(page, view + "-page")
+        if view == "services":
+            brands = ui("car-brands")
+            expect(brands).to_contain_text("Mobil yang Kami Layani")
+            expect(brands.locator("li")).to_have_count(len(BRANDS))
+            assert set(brands.locator("li").all_inner_texts()) == BRANDS
+            for title in ("Spesialisasi Kami", "Tune Up Engine Injection", "Engine Check Trouble", "Pemeriksaan Emisi"):
+                expect(ui("specialties")).to_contain_text(title)
+        if view == "contact":
+            check_map(ui("contact-page"))
         if view == "spare-parts":
             expect(page.locator('[data-testid^="add-to-cart-"]').first).to_be_visible()
         if view in ("about", "contact"):
@@ -80,8 +114,8 @@ def navigation(page, mobile):
             image = card.locator('a[href="/tomspeed-card.png"] img')
             image.scroll_into_view_if_needed()
             page.wait_for_function("document.querySelector('[data-testid=business-card] img').naturalWidth > 0")
-            expect(card.locator('a[href="tel:082126376545"]')).to_be_visible()
-            expect(card.locator('a[href*="maps"]').first).to_be_visible()
+            expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("(022) 6046910")
+            expect(card.locator(f'a[href="{MAPS}"]').first).to_contain_text(ADDRESS)
             expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)
             if "@" in card.inner_text():
                 expect(card.locator('a[href^="mailto:"]').first).to_be_visible()
@@ -98,7 +132,21 @@ def gallery(page):
     for index in range(1, 14):
         clip = f"{index:02}"
         control = section.get_by_test_id("play-" + clip)
-        control.scroll_into_view_if_needed()
+        control.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+        figure = section.locator("figure").filter(has=page.get_by_test_id("play-" + clip))
+        poster = figure.locator(f'img[src$="/{clip}.webp"]')
+        expect(poster).to_be_visible()
+        poster.evaluate("img => img.decode()")
+        assert poster.evaluate("""img => {
+            const box = img.getBoundingClientRect();
+            const wa = document.querySelector('[data-testid=whatsapp-fab]').getBoundingClientRect();
+            return img.naturalWidth > 0 && img.naturalHeight > 0 && box.left >= 0 &&
+              box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight &&
+              (box.right <= wa.left || box.left >= wa.right || box.bottom <= wa.top || box.top >= wa.bottom);
+        }"""), clip
+        caption = figure.locator("figcaption")
+        expect(caption).to_be_visible()
+        assert caption.inner_text().strip()
         video = section.locator(f'video[poster$="/{clip}.webp"]')
         expect(video).to_be_visible()
         control.click()
@@ -120,7 +168,7 @@ def forms(page, mobile):
     ui("logo-link").click()
     ui("view-all-services").click()
     page.locator('a[href="/booking?service=2"]').click()
-    expect(ui("booking-service")).to_contain_text("Ganti Oli")
+    expect(ui("booking-service")).to_contain_text("Pemeriksaan Emisi")
     for field, value in (
         ("name", "Tes Lokal"), ("phone", "081234567890"), ("email", "qa@example.com"),
         ("car-type", "Jazz"), ("plate", "B 1234 QA"), ("notes", "Periksa rem depan"),
@@ -128,6 +176,9 @@ def forms(page, mobile):
         ui("booking-" + field).fill(value)
     for field, index in (("car-brand", 0), ("service", 1), ("time", 2)):
         ui("booking-" + field).click()
+        if field == "car-brand":
+            expect(page.get_by_role("option")).to_have_count(len(BRANDS))
+            assert set(page.get_by_role("option").all_inner_texts()) == BRANDS
         page.get_by_role("option").nth(index).click()
     ui("booking-date").click()
     page.get_by_role("dialog").locator("button[name=next-month]").click()
