@@ -1,6 +1,5 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import BusinessCard from '../components/BusinessCard';
 import WorkshopGallery from '../components/WorkshopGallery';
 
 export default function AboutPage() {
@@ -15,8 +14,7 @@ export default function AboutPage() {
           <div className="accent-line mt-4 mb-2"></div>
         </div>
 
-        <div className="my-10 grid lg:grid-cols-2 items-center gap-10">
-          <BusinessCard />
+        <div className="my-10 max-w-3xl">
           <div>
             <h2 className="font-rajdhani text-white text-4xl mb-5">TomSpeed Levin Motor Sport</h2>
             <p className="text-gray-300 leading-relaxed">{lang === 'id'

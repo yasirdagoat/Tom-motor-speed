@@ -36,9 +36,18 @@ def site_only(route):
         route.abort()
 
 
+def wait_for_value(page, javascript, arg=None):
+    # A fresh evaluate call keeps the site's CSP active during production tests.
+    for _ in range(80):
+        if page.evaluate(javascript, arg):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError("Browser condition did not become true: " + javascript)
+
+
 def check_page(page, test_id):
     expect(page.get_by_test_id(test_id)).to_be_visible()
-    page.wait_for_function("document.documentElement.scrollWidth <= innerWidth + 1")
+    wait_for_value(page, "document.documentElement.scrollWidth <= innerWidth + 1")
     for link in page.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
         assert link and link != "#", link
         url = urlparse(link)
@@ -73,12 +82,13 @@ def navigation(page, mobile):
     hero = ui("hero-section")
     expect(hero.locator("video")).to_have_count(0)
     expect(hero.locator('img[src="/engine.webp"]')).to_be_visible()
-    page.wait_for_function("document.querySelector('[data-testid=hero-section] img').naturalWidth > 0")
+    wait_for_value(page, "document.querySelector('[data-testid=hero-section] img').naturalWidth > 0")
     assert ui("services-preview").evaluate(
         "s => s.nextElementSibling?.dataset.testid === 'workshop-gallery'")
     expect(ui("whatsapp-fab")).to_have_attribute("href", re.compile(re.escape(WHATSAPP)))
     check_map(ui("map-section"))
     expect(hero.locator(f'a[href="{MAPS}"]')).to_be_visible()
+    expect(ui("footer").locator(".wordmark")).to_have_count(1)
     expect(ui("footer").locator(f'a[href="{MAPS}"]')).to_contain_text(ADDRESS)
     expect(ui("map-cta-booking")).to_have_attribute("href", "/booking")
     expect(ui("footer")).to_be_visible()
@@ -108,12 +118,16 @@ def navigation(page, mobile):
             check_map(ui("contact-page"))
         if view == "spare-parts":
             expect(page.locator('[data-testid^="add-to-cart-"]').first).to_be_visible()
-        if view in ("about", "contact"):
+        if view == "services":
+            expect(ui("service-card").locator('img[src="/tomspeed-card.png"]')).to_be_visible()
+        if view == "about":
+            expect(page.locator('img[src="/tomspeed-card.png"]')).to_have_count(0)
+        if view == "contact":
             card = ui("business-card")
             expect(card).to_be_visible()
             image = card.locator('a[href="/tomspeed-card.png"] img')
             image.scroll_into_view_if_needed()
-            page.wait_for_function("document.querySelector('[data-testid=business-card] img').naturalWidth > 0")
+            wait_for_value(page, "document.querySelector('[data-testid=business-card] img').naturalWidth > 0")
             expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("(022) 6046910")
             expect(card.locator(f'a[href="{MAPS}"]').first).to_contain_text(ADDRESS)
             expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)
@@ -150,7 +164,7 @@ def gallery(page):
         video = section.locator(f'video[poster$="/{clip}.webp"]')
         expect(video).to_be_visible()
         control.click()
-        page.wait_for_function("""id => [...document.querySelectorAll('video')].some(
+        wait_for_value(page, """id => [...document.querySelectorAll('video')].some(
             v => v.currentSrc.endsWith('/' + id + '.mp4') && !v.paused &&
                  v.currentTime > 0 && v.videoWidth > 0 && !v.error)""", arg=clip)
         assert videos.evaluate_all("vs => vs.filter(v => !v.paused).length === 1")

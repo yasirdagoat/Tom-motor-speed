@@ -1,3 +1,4 @@
+import ServiceCardImage from './ServiceCardImage';
 import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
 import { MapPin, Phone, WhatsappLogo, Clock } from '@phosphor-icons/react';
@@ -7,10 +8,7 @@ export default function BusinessCard() {
   const { t, lang } = useLanguage();
   return (
     <section data-testid="business-card" className="business glass">
-      <a href="/tomspeed-card.png" target="_blank" rel="noopener noreferrer">
-        <img loading="lazy" width="1132" height="1600" src="/tomspeed-card.png"
-          alt={lang === 'id' ? 'Perbesar kartu layanan TOM’SPEED Specialist Injection' : 'Open TOM’SPEED Specialist Injection service card'} />
-      </a>
+      <ServiceCardImage />
       <div>
         <h2 className="font-rajdhani text-3xl text-white">{workshop.name}</h2>
         <p className="text-racing mb-4">Specialist Injection</p>

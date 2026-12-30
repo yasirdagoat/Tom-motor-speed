@@ -1,3 +1,4 @@
+import ServiceCardImage from '../components/ServiceCardImage';
 import { carBrands } from '../lib/workshop.mjs';
 import { Link } from 'react-router-dom';
 import React from 'react';
@@ -64,6 +65,10 @@ export default function ServicesPage() {
             ))}
           </ul>
         </section>
+
+        <div className="mt-10 mx-auto w-full max-w-sm rounded-xl overflow-hidden border border-white/10" data-testid="service-card">
+          <ServiceCardImage />
+        </div>
 
         {/* Gallery */}
         <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">

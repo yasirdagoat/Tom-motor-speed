@@ -13,18 +13,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
           {/* Brand */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 bg-racing rounded-md flex items-center justify-center">
-                <span className="font-rajdhani font-bold text-white">TS</span>
-              </div>
-              <div>
-                <h2 className="font-rajdhani font-bold text-white text-lg tracking-wider">TOMSPEED</h2>
-                <p className="text-xs text-gray-500">Levin Motor Sport</p>
-              </div>
-            </div>
-            <p className="text-sm text-gray-400 leading-relaxed">
-              {workshop.name}
-            </p>
+            <Link to="/" aria-label={t.nav.home} className="wordmark"><i />Tom<span>Speed</span></Link>
           </div>
 
           {/* Quick Links */}
