@@ -1,74 +1,76 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Query
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from pymongo import AsyncMongoClient
 from contextlib import asynccontextmanager
-import secrets
-import re
-import stripe
+from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
 import os
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict, EmailStr, field_validator
-from typing import Annotated, Literal, Optional
+import re
+import secrets
+from typing import Literal
 import uuid
-from datetime import datetime, timezone, date, timedelta
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+from dotenv import load_dotenv
+from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, UUID4, field_validator
+from pymongo import AsyncMongoClient, ReturnDocument
+from pymongo.errors import DuplicateKeyError, PyMongoError
+from pymongo.write_concern import WriteConcern
+from starlette.middleware.cors import CORSMiddleware
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncMongoClient(mongo_url, serverSelectionTimeoutMS=8000)
-db = client[os.environ['DB_NAME']]
-
-# Stripe
-stripe_api_key = os.environ.get('STRIPE_API_KEY')
-
-payments = stripe.StripeClient(stripe_api_key).v1.checkout.sessions if stripe_api_key else None
+load_dotenv(Path(__file__).parent / ".env")
+client = AsyncMongoClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=8000)
+db = client[os.environ["DB_NAME"]]
 origins = [url.strip().rstrip("/") for url in os.getenv("CORS_ORIGINS", "").split(",")
            if url.strip().startswith(("http://", "https://"))]
+JAKARTA = timezone(timedelta(hours=7))
+SERVICES = {
+    "tune": {"nama": "Tune Up Engine Injection", "harga": None},
+    "diagnosis": {"nama": "Diagnosa / Engine Check Trouble", "harga": None},
+    "emisi": {"nama": "Pemeriksaan Emisi", "harga": None},
+    "ecu": {"nama": "ECU Remapping / No Limit RPM", "harga": None},
+}
 
 
 @asynccontextmanager
 async def lifespan(app):
     try:
-        await seed_products()
+        # Legacy bookings have neither a request ID nor a public number.
+        for field in ("request_id", "nomor"):
+            await db.bookings.create_index(field, unique=True, sparse=True)
+        await db.submit_limits.create_index("expires", expireAfterSeconds=0)
         yield
     finally:
         await client.close()
 
 
 app = FastAPI(lifespan=lifespan)
+api_router = APIRouter(prefix="/api")
 
 
 @app.middleware("http")
 async def protect_responses(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    if request.url.path.startswith(("/api/bookings", "/api/contact", "/api/checkout")):
+    if request.url.path.startswith(("/api/bookings", "/api/contact")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
 
-api_router = APIRouter(prefix="/api")
+@app.exception_handler(RequestValidationError)
+async def invalid_form(request, exc):
+    return JSONResponse({"detail": "Periksa data formulir."}, status_code=422)
 
-# --- Models ---
-class Product(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    nama: str
-    harga: float
-    stok: int
-    kategori: str
-    gambar: str = ""
-    deskripsi: str = ""
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+@app.exception_handler(PyMongoError)
+async def database_error(request, exc):
+    return JSONResponse({"detail": "Pengiriman belum terkonfirmasi."}, status_code=503)
+
 
 class Customer(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_max_length=120)
-    nama: str = Field(min_length=1)
-    email: EmailStr | Literal[""] = ""
-    telepon: str
+    nama: str = Field(min_length=1, pattern=r"^[^\r\n]+$")
+    telepon: str = Field(min_length=1)
 
     @field_validator("telepon")
     @classmethod
@@ -79,231 +81,115 @@ class Customer(BaseModel):
 
 
 class BookingCreate(Customer):
-    telepon: str = Field(min_length=1)
-    merek_mobil: str = Field(min_length=1)
-    tipe_mobil: str = ""
-    plat_nomor: str = ""
-    layanan: str = Field(min_length=1)
-    tanggal: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    waktu: Literal["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"] = "08:00"
-    catatan: str = Field(default="", max_length=2000)
+    request_id: UUID4
+    merek_mobil: str = Field(min_length=1, pattern=r"^[^\r\n]+$")
+    tipe_mobil: str = Field(min_length=1, pattern=r"^[^\r\n]+$")
+    tahun: int = Field(strict=True, ge=1886)
+    plat_nomor: str = Field(min_length=3, max_length=16, pattern=r"^[A-Za-z0-9][A-Za-z0-9 -]+$")
+    keluhan: str = Field(min_length=1, max_length=1000)
+    tanggal: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    waktu: Literal["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"]
+    jasa: list[str] = Field(min_length=1, max_length=len(SERVICES))
+
+    @field_validator("jasa")
+    @classmethod
+    def valid_services(cls, value):
+        if len(set(value)) != len(value) or not set(value) <= SERVICES.keys():
+            raise ValueError("Pilihan jasa tidak valid")
+        return value
 
     @field_validator("tanggal")
     @classmethod
     def valid_day(cls, value):
-        day = date.fromisoformat(value)
-        if day.weekday() == 6 or day < datetime.now(timezone(timedelta(hours=7))).date():
-            raise ValueError("Tanggal servis tidak tersedia")
+        date.fromisoformat(value)
         return value
 
 
-class Booking(BookingCreate):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    status: str = "pending"
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-
-
 class ContactCreate(Customer):
+    email: EmailStr | Literal[""] = ""
     telepon: str = ""
     pesan: str = Field(min_length=1, max_length=2000)
 
 
-class CheckoutRequest(BaseModel):
-    product_ids: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(min_length=1, max_length=100)
-    quantities: list[Annotated[int, Field(strict=True, gt=0)]] = Field(min_length=1, max_length=100)
-    origin_url: str = Field(max_length=512)
+async def limit_submissions(request, phone):
+    # Shared, expiring counters work across workers. Never trust client-supplied IP headers.
+    now = datetime.now(timezone.utc)
+    window = int(now.timestamp()) // 600
+    keys = [("ip", request.client.host if request.client else "unknown", 60)]
+    if phone:
+        keys.append(("phone", re.sub(r"[^0-9]", "", phone), 6))
+    for kind, value, limit in keys:
+        digest = sha256(f"{window}-{kind}-{value}".encode()).hexdigest()
+        counter = await db.submit_limits.find_one_and_update(
+            {"_id": digest}, {"$inc": {"count": 1}, "$setOnInsert": {"expires": now + timedelta(minutes=11)}},
+            upsert=True, return_document=ReturnDocument.AFTER,
+        )
+        if counter["count"] > limit:
+            raise HTTPException(429, "Terlalu banyak permintaan. Coba lagi nanti.")
 
-
-# --- Seed Products ---
-SEED_PRODUCTS = [
-    {"nama": "Oli Mesin Pertamina Fastron 10W-40 (1L)", "harga": 85000.0, "stok": 50, "kategori": "Oli & Filter", "deskripsi": "Oli mesin berkualitas tinggi untuk performa optimal"},
-    {"nama": "Filter Oli Universal", "harga": 35000.0, "stok": 100, "kategori": "Oli & Filter", "deskripsi": "Filter oli universal cocok untuk berbagai merek mobil"},
-    {"nama": "Aki Yuasa NS40ZL", "harga": 450000.0, "stok": 20, "kategori": "Aki", "deskripsi": "Aki mobil tahan lama dan berkualitas"},
-    {"nama": "Kampas Rem Depan (set)", "harga": 120000.0, "stok": 40, "kategori": "Rem", "deskripsi": "Kampas rem depan untuk keamanan berkendara"},
-    {"nama": "Busi NGK CR8E", "harga": 25000.0, "stok": 200, "kategori": "Busi", "deskripsi": "Busi performa tinggi untuk pembakaran optimal"},
-    {"nama": "Filter Udara Universal", "harga": 75000.0, "stok": 60, "kategori": "Oli & Filter", "deskripsi": "Filter udara untuk menjaga kebersihan mesin"},
-    {"nama": "Lampu H4 12V 60/55W", "harga": 45000.0, "stok": 80, "kategori": "Lampu", "deskripsi": "Lampu mobil terang dan tahan lama"},
-    {"nama": "GPS Tracker Concox GT06N", "harga": 650000.0, "stok": 15, "kategori": "Aksesoris", "deskripsi": "GPS tracker untuk keamanan kendaraan Anda"},
-]
 
 @api_router.get("/")
 async def root():
     return {"message": "TomSpeed Levin Motor Sport API"}
 
-# --- Products ---
-@api_router.get("/products")
-async def get_products(kategori: Optional[str] = Query(None, max_length=100), search: Optional[str] = Query(None, max_length=100)):
-    query = {}
-    if kategori and kategori != "all":
-        query["kategori"] = kategori
-    if search:
-        query["nama"] = {"$regex": re.escape(search), "$options": "i"}
-    products = await db.products.find(query, {"_id": 0}).to_list(100)
-    return products
 
-@api_router.get("/products/{product_id}")
-async def get_product(product_id: str):
-    product = await db.products.find_one({"id": product_id}, {"_id": 0})
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    return product
-
-@api_router.get("/categories")
-async def get_categories():
-    categories = await db.products.distinct("kategori")
-    return categories
-
-# --- Stripe Checkout ---
-@api_router.post("/checkout")
-async def create_checkout(req: CheckoutRequest):
-    if req.origin_url not in origins:
-        raise HTTPException(400, "Invalid checkout origin")
-    if len(set(req.product_ids)) != len(req.product_ids):
-        raise HTTPException(400, "Duplicate product IDs")
-    if len(req.product_ids) != len(req.quantities):
-        raise HTTPException(400, "Product IDs and quantities must match")
-
-    # Fetch products and calculate total from DB (server-side pricing)
-    items = []
-    total = 0
-    for pid, qty in zip(req.product_ids, req.quantities):
-        product = await db.products.find_one({"id": pid}, {"_id": 0})
-        if not product:
-            raise HTTPException(404, f"Product {pid} not found")
-        if product["stok"] < qty:
-            raise HTTPException(400, f"Stok {product['nama']} tidak mencukupi")
-        items.append({"product_id": pid, "nama": product["nama"], "harga": product["harga"], "quantity": qty})
-        price = int(product["harga"])
-        if price != product["harga"] or price <= 0:
-            raise HTTPException(409, "Invalid product price")
-        total += price * qty
-
-    # Legacy integration assumptions (superseded by Stripe minor units below):
-    # Convert IDR to USD-like amount for Stripe (Stripe needs amount in currency units)
-    # For IDR, amount is in the smallest unit (no decimal)
-    # Correction: Stripe uses two decimal places for IDR, even for whole rupiah.
-    if payments is None:
-        raise HTTPException(503, "Checkout unavailable")
-    try:
-        session = await payments.create_async({
-            "mode": "payment",
-            "line_items": [{
-                "price_data": {
-                    "currency": "idr", "unit_amount": total * 100,
-                    "product_data": {"name": "TomSpeed Spare Parts"},
-                },
-                "quantity": 1,
-            }],
-            "success_url": f"{req.origin_url}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}",
-            "cancel_url": f"{req.origin_url}/cart",
-            "metadata": {"order_items": str(len(items)), "total_idr": str(total)},
-        })
-    except stripe.StripeError:
-        raise HTTPException(502, "Checkout unavailable") from None
-
-    # Create order and payment transaction
-    order_id = str(uuid.uuid4())
-    order_doc = {
-        "id": order_id,
-        "items": items,
-        "total": total,
-        "session_id": session.id,
-        "status": "pending",
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    await db.orders.insert_one(order_doc)
-
-    tx_doc = {
-        "id": str(uuid.uuid4()),
-        "session_id": session.id,
-        "order_id": order_id,
-        "amount": total,
-        "currency": "idr",
-        "payment_status": "pending",
-        "metadata": {"order_items": str(len(items))},
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    await db.payment_transactions.insert_one(tx_doc)
-
-    return {"url": session.url, "session_id": session.id}
-
-async def apply_payment(checkout):
-    # Update payment transaction
-    async def update(session):
-        tx = await db.payment_transactions.find_one({"session_id": checkout.id}, session=session)
-        if not tx or tx["payment_status"] == "paid":
-            return
-        if checkout.currency != "idr" or checkout.amount_total != tx["amount"] * 100:
-            raise HTTPException(409, "Payment mismatch")
-        await db.payment_transactions.update_one(
-            {"_id": tx["_id"]},
-            {"$set": {"payment_status": "paid", "updated_at": datetime.now(timezone.utc).isoformat()}},
-            session=session,
-        )
-        order = await db.orders.find_one_and_update(
-            {"session_id": checkout.id, "status": "pending"},
-            {"$set": {"status": "paid"}}, session=session,
-        )
-        if order:
-            # Reduce stock
-            for item in order["items"]:
-                result = await db.products.update_one(
-                    {"id": item["product_id"], "stok": {"$gte": item["quantity"]}},
-                    {"$inc": {"stok": -item["quantity"]}}, session=session,
-                )
-                if not result.modified_count:
-                    raise HTTPException(409, "Insufficient stock for paid order")
-
-    # Polling and webhook delivery may race or retry after a disconnect.
-    async with client.start_session() as session:
-        await session.with_transaction(update)
+@api_router.get("/services")
+async def services():
+    return [{"id": key, **item} for key, item in SERVICES.items()]
 
 
-@api_router.get("/checkout/status/{session_id}")
-async def get_checkout_status(session_id: str):
-    if not await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 1}):
-        raise HTTPException(404, "Checkout not found")
-    if payments is None:
-        raise HTTPException(503, "Checkout unavailable")
-    try:
-        checkout = await payments.retrieve_async(session_id)
-    except stripe.StripeError:
-        raise HTTPException(502, "Checkout unavailable") from None
-    if checkout.payment_status == "paid":
-        await apply_payment(checkout)
-    return {
-        "status": checkout.status,
-        "payment_status": checkout.payment_status,
-        "amount_total": checkout.amount_total,
-        "currency": checkout.currency,
-    }
+def receipt(doc):
+    return {key: doc[key] for key in ("id", "nomor", "antrean", "jasa", "total")}
 
 
-@api_router.post("/webhook/stripe")
-async def stripe_webhook(request: Request):
-    secret = os.getenv("STRIPE_WEBHOOK_SECRET")
-    if not secret:
-        raise HTTPException(503, "Webhook unavailable")
-    try:
-        event = stripe.Webhook.construct_event(
-            await request.body(), request.headers.get("Stripe-Signature", ""), secret
-        )
-    except (ValueError, stripe.SignatureVerificationError):
-        raise HTTPException(400, "Invalid webhook") from None
-    if event.type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
-        checkout = event.data.object
-        if checkout.payment_status == "paid":
-            await apply_payment(checkout)
-    return {"status": "ok"}
-
-
-# --- Bookings ---
 @api_router.post("/bookings")
-async def create_booking(req: BookingCreate):
-    booking = Booking(**req.model_dump())
-    doc = booking.model_dump()
-    await db.bookings.insert_one(doc)
-    return {k: v for k, v in doc.items() if k != "_id"}
+async def create_booking(req: BookingCreate, request: Request):
+    data = req.model_dump(mode="json")
+    data["service_ids"] = data.pop("jasa")
+    lookup = {"request_id": data["request_id"]}
+
+    async def previous():
+        doc = await db.bookings.find_one(lookup)
+        if doc and any(doc.get(key) != value for key, value in data.items()):
+            raise HTTPException(409, "Data permintaan sudah berubah.")
+        return receipt(doc) if doc else None
+
+    existing = await previous()
+    if existing:
+        return existing
+    now = datetime.now(JAKARTA)
+    slot = datetime.fromisoformat(f"{req.tanggal}T{req.waktu}").replace(tzinfo=JAKARTA)
+    if req.tahun > now.year or slot <= now or slot.weekday() == 6 or (slot.weekday() == 5 and slot.hour >= 15):
+        raise HTTPException(422, "Periksa tahun kendaraan dan jadwal bengkel.")
+    await limit_submissions(request, req.telepon)
+    items = [{"id": key, **SERVICES[key]} for key in req.jasa]
+    amounts = [item["harga"] for item in items]
+    total = None if None in amounts else sum(amounts)
+
+    # Initialize outside the transaction to avoid competing upserts on the first booking of a day.
+    day = {"_id": req.tanggal}
+    await db.booking_counters.update_one(day, {"$setOnInsert": {"seq": 0}}, upsert=True)
+
+    async def reserve(session):
+        counter = await db.booking_counters.find_one_and_update(
+            day, {"$inc": {"seq": 1}}, return_document=ReturnDocument.AFTER, session=session,
+        )
+        seq = counter["seq"]
+        doc = {**data, "id": str(uuid.uuid4()), "status": "pending", "created_at": now.isoformat(),
+               "nomor": f"TS-{slot:%Y%m%d}-{seq:03d}", "antrean": seq, "jasa": items, "total": total}
+        await db.bookings.insert_one(doc, session=session)
+        return receipt(doc)
+
+    try:
+        async with client.start_session() as session:
+            return await session.with_transaction(reserve, write_concern=WriteConcern("majority"))
+    except DuplicateKeyError:
+        # A simultaneous retry won the unique request_id index. Its receipt is authoritative.
+        existing = await previous()
+        if existing:
+            return existing
+        raise
+
 
 @api_router.get("/bookings")
 async def get_bookings(request: Request):
@@ -312,32 +198,22 @@ async def get_bookings(request: Request):
         request.headers.get("Authorization", "").encode(), f"Bearer {token}".encode()
     ):
         raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Bearer"})
-    bookings = await db.bookings.find({}, {"_id": 0}).to_list(100)
-    return bookings
+    return await db.bookings.find({}, {"_id": 0}).to_list(100)
 
-# --- Contact ---
+
 @api_router.post("/contact")
-async def create_contact(req: ContactCreate):
-    doc = {
-        "id": str(uuid.uuid4()),
+async def create_contact(req: ContactCreate, request: Request):
+    await limit_submissions(request, req.telepon)
+    contact_id = str(uuid.uuid4())
+    await db.contacts.insert_one({
+        "id": contact_id,
         **req.model_dump(),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    await db.contacts.insert_one(doc)
-    return {k: v for k, v in doc.items() if k != "_id"}
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"id": contact_id}
 
-# --- Seed ---
-async def seed_products():
-    if await db.products.find_one({}, {"_id": 1}):
-        return
-    for item in SEED_PRODUCTS:
-        await db.products.update_one(
-            {"_id": item["nama"]}, {"$setOnInsert": Product(**item).model_dump()}, upsert=True
-        )
 
-# Include router
 app.include_router(api_router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

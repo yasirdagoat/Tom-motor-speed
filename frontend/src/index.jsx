@@ -11,11 +11,11 @@ const app = (
   </React.StrictMode>
 );
 
-// Prerendered pages use Indonesian and an empty cart. Render personalized visits directly.
+// Prerendered pages use Indonesian. Render personalized visits directly.
 function canHydrate() {
-  if (!root.hasChildNodes() || new URLSearchParams(location.search).has("service")) return false;
+  if (!root.hasChildNodes() || document.querySelector('link[rel="canonical"]')?.pathname !== location.pathname) return false;
   try {
-    return localStorage.getItem("tomspeed_lang") !== "en" && !localStorage.getItem("tomspeed_cart");
+    return localStorage.getItem("tomspeed_lang") !== "en";
   } catch {
     return true;
   }

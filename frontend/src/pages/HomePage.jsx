@@ -1,3 +1,4 @@
+import { ServicePicker } from '../components/ServicePicker';
 import WorkshopMap from '../components/WorkshopMap';
 import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
@@ -5,13 +6,11 @@ import WorkshopGallery from '../components/WorkshopGallery';
 import WorkshopHero from '../components/WorkshopHero';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package, ArrowRight } from '@phosphor-icons/react';
 
-const serviceIcons = [Wrench, Engine, Wind, Cpu, Circuitry, Gear, FlagCheckered, Package];
 
 
 export default function HomePage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <div data-testid="home-page">
@@ -27,33 +26,8 @@ export default function HomePage() {
             <p className="text-sm text-gray-400 font-inter mt-4 max-w-lg">{t.services.subtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-12">
-            {t.services.items.slice(0, 4).map((service, i) => {
-              const Icon = serviceIcons[i];
-              return (
-                <div data-reveal=""
-                  key={i}
-                  className="glass rounded-xl p-6 group hover:-translate-y-1 transition-all duration-300"
-                >
-                  <div className="w-10 h-10 bg-racing/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-racing/20 transition-colors">
-                    <Icon size={22} className="text-racing" />
-                  </div>
-                  <h3 className="font-rajdhani font-bold text-white text-lg">{service.name}</h3>
-                  <p className="text-sm text-gray-400 font-inter mt-2 leading-relaxed">{service.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-8 text-center">
-            <Link
-              to="/layanan"
-              data-testid="view-all-services"
-              className="inline-flex items-center gap-2 text-racing hover:text-white text-sm font-inter font-medium transition-colors"
-            >
-              {t.nav.services} <ArrowRight size={16} />
-            </Link>
-          </div>
+          <ServicePicker />
+          <Link className="route-link" to="/layanan">{lang === 'id' ? 'Merek mobil dan pertanyaan umum' : 'Car brands and FAQs'} ↗</Link>
         </div>
       </section>
 

@@ -9,6 +9,7 @@ export function useWorkshopSubmit(lang) {
   const messages = {
     sending: id ? 'Mengirim...' : 'Sending...',
     waiting: id ? 'Masih mengirim. Server bisa memerlukan sekitar satu menit. Tunggu di halaman ini.' : 'Still sending. The server may need a minute. Please stay on this page.',
+    limited: id ? 'Terlalu banyak permintaan. Coba lagi nanti.' : 'Too many requests. Try again later.',
     invalid: id ? 'Periksa kembali data formulir.' : 'Check your form details.',
     unavailable: id ? 'Pengiriman gagal. Layanan belum tersedia. Coba lagi nanti.' : 'Could not send. Service unavailable. Try again later.',
     uncertain: id ? 'Pengiriman belum terkonfirmasi. Periksa koneksi dan hubungi bengkel sebelum mengirim ulang.' : 'Delivery unconfirmed. Check your connection and contact the workshop before resending.',
@@ -28,11 +29,12 @@ export function useWorkshopSubmit(lang) {
         body: JSON.stringify(data),
         signal: controller.signal,
       });
-      if (response.ok && (await response.json())?.id) {
+      const result = response.ok ? await response.json() : null;
+      if (result?.id && (endpoint !== 'bookings' || (result.nomor && result.antrean && Array.isArray(result.jasa)))) {
         setStatus('sent');
-        return true;
+        return result;
       }
-      setStatus(response.status === 422 ? 'invalid' : response.status === 503 ? 'unavailable' : 'uncertain');
+      setStatus(response.status === 429 ? 'limited' : response.status === 422 ? 'invalid' : response.status === 503 ? 'unavailable' : 'uncertain');
     } catch {
       // A lost response does not prove the server failed to save the submission.
       setStatus('uncertain');

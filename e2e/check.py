@@ -1,20 +1,23 @@
-"""Run python e2e/check.py with Python Playwright + Chrome and a disposable local DB.
-
-Start the frontend on 127.0.0.1:3011 and the seeded API on 127.0.0.1:8011
-without Stripe credentials. Each run creates two bookings and two messages.
-Pass --production for a read-only live check. All writes are intercepted.
-"""
+"""Run against a built preview, or use --production. Browser writes never leave Chrome."""
 
 import argparse
+from datetime import date, timedelta
 import json
-import re
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+from uuid import UUID
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
 
-SITE = "http://127.0.0.1:3011"
-API = "http://127.0.0.1:8011/api"
+PUBLIC = "https://tomspeed-web.onrender.com"
+PATHS = ("/", "/layanan", "/booking", "/kontak", "/tentang")
+SERVICES = {
+    "tune": "Tune Up Engine Injection",
+    "diagnosis": "Diagnosa / Engine Check Trouble",
+    "emisi": "Pemeriksaan Emisi",
+    "ecu": "ECU Remapping / No Limit RPM",
+}
 WHATSAPP = "https://wa.me/6282126376545"
 MAPS = "https://maps.app.goo.gl/TiF2rv5gVB1UrzXf6"
 ADDRESS = "Jl. Peta No.240, Suka Asih, Bojongloa Kaler, Kota Bandung 40233"
@@ -22,19 +25,35 @@ BRANDS = {"Toyota", "Mitsubishi", "Honda", "Mazda", "Suzuki", "Daewoo", "Kia", "
 
 
 def site_only(route):
-    if route.request.url.startswith((SITE + "/", API + "/")):
-        if SITE.startswith("https:") and route.request.method not in ("GET", "HEAD", "OPTIONS"):
-            path = urlparse(route.request.url).path
-            assert path in ("/api/bookings", "/api/contact", "/api/checkout"), path
-            route.fulfill(status=503 if path == "/api/checkout" else 200,
-                          headers={"Access-Control-Allow-Origin": SITE}, json={"id": "mock-submission"})
-            return
+    req = route.request
+    if req.method not in ("GET", "HEAD", "OPTIONS"):
+        route.abort()
+    elif req.url.startswith((SITE + "/", "https://tomspeed-api.onrender.com/api/", "http://127.0.0.1:8011/api/")):
         route.continue_()
-    elif route.request.url.startswith("https://www.google.com/maps/embed"):
+    elif req.url.startswith("https://www.google.com/maps/embed"):
         # The network smoke test loads the real cross-origin map separately.
         route.fulfill(content_type="text/html", body="<html></html>")
     else:
         route.abort()
+
+
+# A deferred response lets the test advance browser time without sleeping for a minute.
+MOCK_WRITES = """
+const originalFetch = window.fetch.bind(window);
+window.posts = [];
+window.fetch = (url, options = {}) => {
+    if (options.method !== 'POST') return originalFetch(url, options);
+    window.posts.push({url: new URL(url, location.href).pathname, data: JSON.parse(options.body)});
+    return new Promise((resolve, reject) => {
+        window.reply = (response, status) => resolve(new Response(JSON.stringify(response), {status}));
+        window.disconnect = () => reject(new TypeError('Failed to fetch'));
+        options.signal?.addEventListener('abort', window.disconnect);
+    });
+};
+Object.defineProperty(navigator, 'clipboard', {
+    value: {writeText: async text => {window.copied = text;}}
+});
+"""
 
 
 def wait_for_value(page, javascript, arg=None):
@@ -53,8 +72,7 @@ def check_page(page, test_id):
         assert link and link != "#", link
         url = urlparse(link)
         if not url.scheme:
-            assert url.path in ("/", "/layanan", "/spare-parts", "/booking", "/kontak", "/tentang",
-                                "/cart", "/checkout/success", "/tomspeed-card.png") and not url.netloc, link
+            assert url.path in (*PATHS, "") and not url.netloc, link
         else:
             assert url.scheme in ("https", "tel", "mailto"), link
             if "maps" in link:
@@ -76,70 +94,62 @@ def check_map(section):
     assert frame.get_attribute("title")
 
 
-def navigation(page, mobile):
+def navigation(page, mobile, lang):
     ui = page.get_by_test_id
     page.goto(SITE)
+    if lang == "en":
+        ui("lang-toggle").click()
+        expect(page.locator("html")).to_have_attribute("lang", lang)
+        page.reload()
+    expect(page.locator("html")).to_have_attribute("lang", lang)
     check_page(page, "home-page")
     hero = ui("hero-section")
     expect(hero.locator("video")).to_have_count(0)
-    expect(hero.locator('img[src="/engine.webp"]')).to_be_visible()
-    wait_for_value(page, "document.querySelector('[data-testid=hero-section] img').naturalWidth > 0")
-    assert ui("services-preview").evaluate(
-        "s => s.nextElementSibling?.dataset.testid === 'workshop-gallery'")
-    expect(ui("whatsapp-fab")).to_have_attribute("href", re.compile(re.escape(WHATSAPP)))
+    image = hero.locator("img").first
+    expect(image).to_be_visible()
+    image.evaluate("img => img.decode()")
+    assert image.evaluate("img => !!img.srcset && img.naturalWidth > 0")
     check_map(ui("map-section"))
     expect(hero.locator(f'a[href="{MAPS}"]')).to_be_visible()
-    expect(ui("footer").locator(".wordmark")).to_have_count(1)
     expect(ui("footer").locator(f'a[href="{MAPS}"]')).to_contain_text(ADDRESS)
-    expect(ui("map-cta-booking")).to_have_attribute("href", "/booking")
-    expect(ui("footer")).to_be_visible()
-    cta = ui("hero-cta-booking")
-    label = cta.text_content()
-    ui("lang-toggle").click()
-    expect(cta).not_to_have_text(label)
-    page.reload()
-    expect(cta).to_be_visible()
-    expect(cta).not_to_have_text(label)
-    ui("lang-toggle").click()
-    expect(cta).to_have_text(label)
-    for target, view in (("layanan", "services"), ("spare-parts", "spare-parts"), ("booking", "booking"),
+    expect(ui("cart-link")).to_have_count(0)
+    expect(ui("hero-cta-services")).to_have_attribute("href", "/layanan")
+    expect(ui("hero-cta-booking")).to_have_attribute("href", "/booking")
+    for target, view in (("layanan", "services"), ("booking", "booking"),
                          ("kontak", "contact"), ("tentang", "about"), ("home", "home")):
         if mobile:
             ui("mobile-menu-toggle").click()
         ui(("mobile-nav-" if mobile else "nav-") + target).click()
         check_page(page, view + "-page")
         if view == "services":
-            brands = ui("car-brands")
-            expect(brands).to_contain_text("Mobil yang Kami Layani")
-            expect(brands.locator("li")).to_have_count(len(BRANDS))
-            assert set(brands.locator("li").all_inner_texts()) == BRANDS
-            for title in ("Spesialisasi Kami", "Tune Up Engine Injection", "Engine Check Trouble", "Pemeriksaan Emisi"):
-                expect(ui("specialties")).to_contain_text(title)
+            for service in SERVICES:
+                expect(ui("service-" + service)).to_be_visible()
+            brands = ui("car-brands").locator("li")
+            assert set(brands.all_text_contents()) == BRANDS
+            faq = page.locator(".faq details")
+            expect(faq).to_have_count(4)
+            for row in faq.all():
+                row.locator("summary").click()
+                expect(row.locator("p")).to_be_visible()
+            if lang == "id":
+                expect(page.locator("main")).to_contain_text("Dikonfirmasi setelah pengecekan")
+                expect(page.locator("main")).to_contain_text("Remapping")
         if view == "contact":
             check_map(ui("contact-page"))
-        if view == "spare-parts":
-            expect(page.locator('[data-testid^="add-to-cart-"]').first).to_be_visible()
-        if view == "about":
-            expect(page.locator('img[src="/tomspeed-card.png"]')).to_have_count(0)
-        if view == "contact":
             card = ui("business-card")
-            expect(card).to_be_visible()
             expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("+62 22 6046910")
             expect(card.locator(f'a[href="{MAPS}"]').first).to_contain_text(ADDRESS)
-            expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)
-            if "@" in card.inner_text():
-                expect(card.locator('a[href^="mailto:"]').first).to_be_visible()
-        if view == "about":
-            gallery(page)
+        if view in ("home", "about"):
+            gallery(page, play_all=lang == "id")
 
 
-def gallery(page):
+def gallery(page, play_all):
     section = page.get_by_test_id("workshop-gallery")
     videos = section.locator("video")
     expect(videos).to_have_count(13)
     assert videos.evaluate_all("""vs => vs.every(v => v.muted && v.playsInline &&
         v.preload === 'none' && !v.autoplay && v.paused && !v.src)""")
-    for index in range(1, 14):
+    for index in range(1, 14 if play_all else 3):
         clip = f"{index:02}"
         control = section.get_by_test_id("play-" + clip)
         control.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
@@ -149,10 +159,10 @@ def gallery(page):
         poster.evaluate("img => img.decode()")
         assert poster.evaluate("""img => {
             const box = img.getBoundingClientRect();
-            const wa = document.querySelector('[data-testid=whatsapp-fab]').getBoundingClientRect();
+            const wa = document.querySelector('[data-testid=whatsapp-fab]')?.getBoundingClientRect();
             return img.naturalWidth > 0 && img.naturalHeight > 0 && box.left >= 0 &&
               box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight &&
-              (box.right <= wa.left || box.left >= wa.right || box.bottom <= wa.top || box.top >= wa.bottom);
+              (!wa || box.right <= wa.left || box.left >= wa.right || box.bottom <= wa.top || box.top >= wa.bottom);
         }"""), clip
         caption = figure.locator("figcaption")
         expect(caption).to_be_visible()
@@ -170,162 +180,129 @@ def gallery(page):
             assert video.evaluate("v => v.paused")
 
 
-def forms(page, mobile):
+def contact(page):
     ui = page.get_by_test_id
-    ui("hero-cta-booking").click()
-    check_page(page, "booking-page")
-    ui("booking-submit-btn").click()
-    expect(page.get_by_text("Mohon lengkapi", exact=False)).to_be_visible()
-    ui("logo-link").click()
-    ui("view-all-services").click()
-    page.locator('a[href="/booking?service=2"]').click()
-    expect(ui("booking-service")).to_contain_text("Pemeriksaan Emisi")
-    for field, value in (
-        ("name", "Tes Lokal"), ("phone", "081234567890"), ("email", "qa@example.com"),
-        ("car-type", "Jazz"), ("plate", "B 1234 QA"), ("notes", "Periksa rem depan"),
-    ):
-        ui("booking-" + field).fill(value)
-    for field, index in (("car-brand", 0), ("service", 1), ("time", 2)):
-        ui("booking-" + field).click()
-        if field == "car-brand":
-            expect(page.get_by_role("option")).to_have_count(len(BRANDS))
-            assert set(page.get_by_role("option").all_inner_texts()) == BRANDS
-        page.get_by_role("option").nth(index).click()
-    ui("booking-date").click()
-    page.get_by_role("dialog").locator("button[name=next-month]").click()
-    page.locator("table button:enabled:not(.day-outside)").nth(int(mobile)).click()
-    page.keyboard.press("Escape")
-    page.route(API + "/bookings", lambda route: route.fulfill(
-        status=422, headers={"Access-Control-Allow-Origin": SITE}), times=1)
-    ui("booking-submit-btn").click()
-    expect(page.get_by_text("Periksa kembali data formulir.")).to_be_visible()
-    expect(ui("booking-name")).to_have_value("Tes Lokal")
-    with page.expect_response(API + "/bookings") as booking:
-        ui("booking-submit-btn").click()
-    assert booking.value.ok, booking.value.text()
-    check_page(page, "booking-success")
-    link = unquote(ui("whatsapp-confirm").get_attribute("href"))
-    assert link.startswith(WHATSAPP) and booking.value.request.post_data_json["tanggal"] in link
-
     page.goto(SITE + "/kontak")
-    check_page(page, "contact-page")
-    expect(ui("contact-page").locator('a[href^="tel:"]').first).to_be_visible()
-    ui("contact-submit-btn").click()
-    expect(ui("contact-name")).to_be_visible()
     ui("contact-name").fill("Tes Lokal")
-    ui("contact-phone").fill("1234")
-    ui("contact-email").fill("qa@example.com")
-    ui("contact-message").fill("Berapa lama servis rem?")
+    ui("contact-phone").fill("123")
+    ui("contact-message").fill("Pertanyaan uji")
     ui("contact-submit-btn").click()
-    expect(page.get_by_text("digit nomor telepon", exact=False)).to_be_visible()
+    assert not page.evaluate("posts.length")
     ui("contact-phone").fill("081234567890")
-    with page.expect_response(API + "/contact") as contact:
-        ui("contact-submit-btn").click()
-    assert contact.value.ok, contact.value.text()
+    ui("contact-submit-btn").click()
+    wait_for_value(page, "posts.length === 1")
+    assert page.evaluate("posts[0].url") == "/api/contact"
+    page.evaluate("reply({id:'mock-contact'},200)")
     expect(ui("contact-name")).to_be_hidden()
 
 
-def shop(page):
+def booking(page, lang):
     ui = page.get_by_test_id
-    page.goto(SITE)
-    page.route(API + "/products*", lambda route: route.fulfill(
-        status=503, headers={"Access-Control-Allow-Origin": SITE}), times=1)
-    ui("hero-cta-shop").click()
-    check_page(page, "spare-parts-page")
-    ui("retry-products").click()
-    products = page.request.get(API + "/products").json()
-    item = next(p for p in products if p["stok"] >= 2)
-    product_id = item["id"]
-    add = ui("add-to-cart-" + product_id)
-    cards = page.locator('[data-testid^="add-to-cart-"]')
-    expect(cards).to_have_count(len(products))
-    for order, key in (("price-asc", "harga"), ("price-desc", "harga"), ("name", "nama")):
-        ui("sort-products").select_option(order)
-        sorted_items = sorted(products, key=lambda p: p[key], reverse=order == "price-desc")
-        expect(cards.first).to_have_attribute("data-testid", "add-to-cart-" + sorted_items[0]["id"])
-    ui("favorite-" + product_id).click()
-    page.reload()
-    ui("filter-favorites").click()
-    expect(cards).to_have_count(1)
-    expect(add).to_be_visible()
-    ui("favorite-" + product_id).click()
-    expect(cards).to_have_count(0)
-    ui("filter-favorites").click()
-    ui("filter-" + item["kategori"]).click()
-    expect(cards).to_have_count(sum(p["kategori"] == item["kategori"] for p in products))
-    ui("filter-all").click()
-    expect(cards).to_have_count(len(products))
-    ui("search-input").fill("zzzznonexistent")
-    expect(page.get_by_text("Tidak ada suku cadang yang cocok.")).to_be_visible()
-    expect(cards).to_have_count(0)
-    ui("search-input").fill(item["nama"])
-    add.click()
-    ui("cart-link").click()
-    check_page(page, "cart-page")
-    ui("qty-plus-" + product_id).click()
-    page.reload()
-    expect(ui("cart-link")).to_contain_text("2")
-    total = f'{item["harga"] * 2:,.0f}'.replace(",", ".")
-    expect(ui("cart-page")).to_contain_text(total)
-    ui("qty-minus-" + product_id).click()
-    expect(ui("cart-link")).to_contain_text("1")
-    ui("remove-" + product_id).click()
-    ui("continue-shopping").click()
-    add.click()
-    ui("cart-link").click()
-    with page.expect_response(API + "/checkout") as checkout:
-        ui("checkout-btn").click()
-    assert checkout.value.status == 503, checkout.value.status
-    assert checkout.value.request.post_data_json["product_ids"] == [product_id]
-    expect(ui("qty-plus-" + product_id)).to_be_visible()
-    expect(ui("checkout-error")).to_be_visible()
+    page.goto(SITE + "/layanan")
+    ui("symptom-diagnosis").click()
+    selected = ["diagnosis"]
+    expect(ui("service-diagnosis")).to_have_attribute("aria-pressed", "true")
+    ui("service-ecu").click()
+    expect(ui("service-ecu")).to_have_attribute("aria-pressed", "true")
+    ui("service-ecu").click()
+    expect(ui("service-ecu")).to_have_attribute("aria-pressed", "false")
+    if lang == "en":
+        ui("service-tune").click()
+        selected.append("tune")
+    expect(page.locator(".estimate small")).to_contain_text(str(len(selected)))
+    price = "Dikonfirmasi setelah pengecekan" if lang == "id" else "Confirmed after inspection"
+    expect(page.locator(".estimate b")).to_have_text(price)
+    expect(page.locator(".estimate")).to_be_in_viewport(ratio=0.99)
+    ui("continue-booking").click()
+    check_page(page, "booking-page")
+    review = ui("booking-review")
+    submit = ui("booking-submit-btn")
+    if review.is_enabled():
+        review.click()
+    expect(submit).to_be_hidden()
+    assert not page.evaluate("posts.length")
+    fields = {"name": "Tes Lokal", "phone": "1234", "car-type": "Jazz", "year": "2018",
+              "plate": "D 1234 QA", "notes": "Cek engine & RPM + getaran"}
+    for field, value in fields.items():
+        ui("booking-" + field).fill(value)
+    ui("booking-car-brand").select_option(label="Honda")
+    saturday = date.today() + timedelta(days=7 + (5 - date.today().weekday()) % 7)
+    ui("booking-date").fill((saturday + timedelta(days=1)).isoformat())
+    expect(ui("booking-time").locator("option")).to_have_count(1)
+    ui("booking-date").fill(saturday.isoformat())
+    time = ui("booking-time")
+    assert "16:00" not in time.inner_text() and "15:00" not in time.inner_text()
+    time.select_option("10:00")
+    if review.is_enabled():
+        review.click()
+    expect(submit).to_be_hidden()
+    ui("booking-phone").fill("081234567890")
+    review.click()
+    expect(submit).to_be_visible()
+    expect(page.locator("main")).to_contain_text(fields["name"])
+    assert not page.evaluate("posts.length")
 
+    page.clock.install()
+    for count, outcome in enumerate(("offline", "timeout", 422, 429, 503, "success"), 1):
+        submit.evaluate("b => {b.click(); b.click()}")
+        expect(submit).to_be_disabled()
+        wait_for_value(page, "n => posts.length === n", count)
+        if outcome == "offline":
+            page.evaluate("disconnect()")
+        elif isinstance(outcome, int):
+            page.evaluate("status => reply({},status)", outcome)
+        else:
+            page.clock.fast_forward(65000)
+            expect(submit).to_be_disabled()
+            if outcome == "timeout":
+                page.clock.fast_forward(40000)
+            else:
+                break
+        expect(submit).to_be_enabled()
+        expect(page.get_by_role("alert").first).to_be_visible()
 
-def payment_status(page):
-    ui = page.get_by_test_id
-    path = SITE + "/checkout/success"
-    session = "cs_test_local"
-    stripe = "https://checkout.stripe.com/c/pay/" + session
-    headers = {"Access-Control-Allow-Origin": SITE}
-
-    def checkout(url):
-        page.route(API + "/checkout", lambda route: route.fulfill(
-            json={"url": url, "session_id": session}, headers=headers), times=1)
-        ui("checkout-btn").click()
-
-    checkout("https://example.invalid/c/pay/" + session)
-    expect(ui("checkout-error")).to_contain_text("gagal")
-    expect(page).to_have_url(SITE + "/cart")
-
-    # Intercept the provider handoff before any external network traffic.
-    page.route(stripe, lambda route: route.fulfill(
-        status=302, headers={"Location": path + "?session_id=" + session}))
-    status = {"payment_status": "unpaid", "status": "open"}
-    page.route(API + "/checkout/status/" + session,
-               lambda route: route.fulfill(json=status, headers=headers))
-    checkout(stripe)
-    expect(ui("retry-payment")).to_be_visible(timeout=14000)
-    expect(ui("cart-link")).to_contain_text("1")
-    status["status"] = "expired"
-    ui("retry-payment").click()
-    expect(ui("checkout-success-page")).to_contain_text("kedaluwarsa")
-    expect(ui("cart-link")).to_contain_text("1")
-    page.goto(path)
-    check_page(page, "checkout-success-page")
-    expect(ui("checkout-success-page")).to_contain_text("tidak valid")
-    ui("cart-link").click()
-    status.update(payment_status="paid", status="complete")
-    checkout(stripe)
-    expect(ui("checkout-success-page")).to_contain_text("Berhasil")
-    expect(ui("cart-link")).not_to_contain_text("1")
-    ui("back-to-shop").click()
-    check_page(page, "spare-parts-page")
+    posts = page.evaluate("posts")
+    assert len(posts) == 6 and all(post == posts[0] for post in posts)
+    assert posts[0]["url"] == "/api/bookings"
+    data = posts[0]["data"]
+    assert UUID(data["request_id"]).version == 4
+    assert sorted(data["jasa"]) == sorted(selected)
+    assert data["tanggal"] == saturday.isoformat()
+    assert data["waktu"] == "10:00" and data["tahun"] == 2018
+    assert "total" not in data
+    number = f"TS-{saturday:%Y%m%d}-007"
+    items = [{"id": code, "nama": SERVICES[code], "harga": None} for code in selected]
+    page.evaluate("result => reply(result,200)", {
+        "id": "mock-booking", "nomor": number, "antrean": 7, "jasa": items, "total": None,
+    })
+    link = ui("whatsapp-confirm")
+    expect(link).to_be_visible()
+    href = link.get_attribute("href")
+    assert href.split("?")[0] == WHATSAPP
+    message = parse_qs(urlparse(href).query)["text"][0]
+    for value in [number, "Tes Lokal", "081234567890", "Jazz", "Honda", "2018", "D 1234 QA",
+                  "10:00", fields["notes"], saturday.strftime("%d/%m/%Y")]:
+        assert value in message, value
+    assert "ECU" not in message and "Rp 0" not in message
+    if lang == "id":
+        assert "antrean ke-7" in message.lower() and "Engine Check Trouble" in message
+    else:
+        assert "Fuel injection tune-up" in message and "Check engine diagnostics" in message
+        assert "queue #7" in message
+    assert message.count(price) == len(items) + 1
+    ui("copy-message").click()
+    wait_for_value(page, "message => window.copied === message", message)
+    page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error('Denied')}}")
+    ui("copy-message").click()
+    wait_for_value(page, "window.getSelection().toString().includes('TS-')")
+    assert "081234567890" not in page.url
+    assert "081234567890" not in page.evaluate("JSON.stringify(localStorage)")
 
 
 def public_html(browser):
     page = browser.new_page(java_script_enabled=False)
     page.route("**/*", site_only)
-    for path in ["/", "/layanan", "/spare-parts", "/booking", "/kontak", "/tentang"]:
+    for path in PATHS:
         response = page.goto(SITE + path, wait_until="domcontentloaded")
         assert response.status == 200
         expect(page.locator("main h1")).to_have_count(1)
@@ -334,47 +311,56 @@ def public_html(browser):
         expect(page.locator("img:not([alt])")).to_have_count(0)
         schema = json.loads(page.locator('script[type="application/ld+json"]').text_content())
         assert schema["@type"] == "AutoRepair" and schema["hasMap"] == MAPS
+        assert schema["telephone"] == "+62 22 6046910"
+        assert schema["geo"]["latitude"] == -6.9292954 and schema["geo"]["longitude"] == 107.5876117
         assert schema["openingHours"] == ["Mo-Fr 08:00-17:00", "Sa 08:00-15:00"]
         assert not {"review", "aggregateRating"} & schema.keys()
-        if path == "/":
-            for phrase in ["Tune up injeksi", "diagnosa mesin", "pemeriksaan emisi"]:
-                expect(page.locator("main")).to_contain_text(phrase)
+        expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", PUBLIC + path)
+    sitemap = ElementTree.fromstring(page.request.get(SITE + "/sitemap.xml").body())
+    assert sorted(n.text for n in sitemap.findall(".//{*}loc")) == sorted(PUBLIC + path for path in PATHS)
     page.close()
+
+
+def run(browser, width, lang):
+    mobile = width == 390
+    page = browser.new_page(viewport={"width": width, "height": 844},
+                            reduced_motion="reduce" if mobile else "no-preference",
+                            is_mobile=mobile, has_touch=mobile, service_workers="block")
+    page.set_default_timeout(12000)
+    page.set_default_navigation_timeout(45000)
+    page.route("**/*", site_only)
+    page.add_init_script(MOCK_WRITES)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("response", lambda r: errors.append((r.url, r.status)) if r.status >= 400 else None)
+    page.on("requestfailed", lambda r: errors.append((r.url, r.failure))
+            if r.failure != "net::ERR_ABORTED" else None)
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    try:
+        navigation(page, mobile, lang)
+        for legacy in ["/cart", "/checkout", "/checkout/success", "/spare-parts"]:
+            page.goto(SITE + legacy)
+            expect(page).to_have_url(SITE + "/layanan")
+        contact(page)
+        booking(page, lang)
+        assert not errors, errors
+    finally:
+        if errors:
+            print("Browser errors", errors[:5])
+        page.close()
+    print(f"{width}px {lang} passed", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--production", action="store_true", help="Mock all writes and use public URLs")
-    if parser.parse_args().production:
-        SITE = "https://tomspeed-web.onrender.com"
-        API = "https://tomspeed-api.onrender.com/api"
+    parser.add_argument("--production", action="store_true", help="Use the public site with simulated writes")
+    parser.add_argument("--port", type=int, default=3011)
+    args = parser.parse_args()
+    SITE = PUBLIC if args.production else f"http://127.0.0.1:{args.port}"
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", args=["--headless=new"])
+        browser = playwright.chromium.launch(channel="chrome")
         public_html(browser)
-        for width in (1440, 390):
-            mobile = width == 390
-            page = browser.new_page(viewport={"width": width, "height": 844},
-                                    reduced_motion="reduce" if mobile else "no-preference",
-                                    is_mobile=mobile, has_touch=mobile, service_workers="block")
-            page.set_default_timeout(8000)
-            page.route("**/*", site_only)
-            errors = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            # Only intentional negative cases may emit HTTP errors.
-            expected_http = {("/api/bookings", 422), ("/api/products", 503), ("/api/checkout", 503)}
-            page.on("response", lambda r: errors.append((r.url, r.status))
-                    if r.status >= 400 and (urlparse(r.url).path, r.status) not in expected_http else None)
-            page.on("requestfailed", lambda r: errors.append((r.url, r.failure))
-                    if r.failure != "net::ERR_ABORTED" else None)
-            page.on("console", lambda m: errors.append(m.text) if m.type == "error"
-                    and not (m.text.startswith("Failed to load resource:") and
-                             urlparse(m.location["url"]).path in {path for path, _ in expected_http}) else None)
-            navigation(page, mobile)
-            gallery(page)
-            forms(page, mobile)
-            shop(page)
-            payment_status(page)
-            assert not errors, errors
-            page.close()
-            print(f"{width}px passed")
+        for width in (390, 1440):
+            for lang in ("id", "en"):
+                run(browser, width, lang)
         browser.close()

@@ -43,3 +43,9 @@ for (const [path, [title, description, robots = 'index,follow']] of Object.entri
   await mkdir(file.slice(0, file.lastIndexOf('/')), { recursive: true });
   await writeFile(file, html);
 }
+
+for (const route of ['spare-parts', 'cart', 'checkout', 'checkout/success']) {
+  const file = 'build/' + route + '.html';
+  await mkdir(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  await writeFile(file, '<!doctype html><html lang="id"><head><meta charset="utf-8"><link rel="icon" href="/favicon.svg"><meta http-equiv="refresh" content="0;url=/layanan"><link rel="canonical" href="' + site + '/layanan"><title>Layanan TomSpeed</title></head><body><a href="/layanan">Layanan TomSpeed</a></body></html>');
+}

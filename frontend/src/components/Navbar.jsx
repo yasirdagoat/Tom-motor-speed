@@ -1,13 +1,11 @@
+import Icon from './Icon';
 import { pages, site } from '../lib/metadata.mjs';
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { useCart } from '../context/CartContext';
-import { ShoppingCart, List, X, Globe } from '@phosphor-icons/react';
 
 export default function Navbar() {
   const { t, lang, toggleLang } = useLanguage();
-  const { itemCount } = useCart();
   const [open, setOpen] = useState(false);
   const location = useLocation();
 
@@ -30,7 +28,6 @@ export default function Navbar() {
   const links = [
     { to: '/', label: t.nav.home },
     { to: '/layanan', label: t.nav.services },
-    { to: '/spare-parts', label: t.nav.spareParts },
     { to: '/booking', label: t.nav.booking },
     { to: '/kontak', label: t.nav.contact },
     { to: '/tentang', label: t.nav.about },
@@ -58,7 +55,7 @@ export default function Navbar() {
                   isActive(link.to) ? 'text-racing bg-white/5' : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                {link.label}
+                <Icon name={link.to} /> {link.label}
               </Link>
             ))}
           </div>
@@ -70,29 +67,16 @@ export default function Navbar() {
               onClick={toggleLang}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-inter font-medium text-gray-300 hover:text-white border border-white/10 rounded-md hover:border-white/20 transition-all duration-200"
             >
-              <Globe size={14} />
+              <Icon name="globe" />
               {lang === 'id' ? 'EN' : 'ID'}
             </button>
-
-            <Link
-              to="/cart"
-              data-testid="cart-link" aria-label={t.cart.title}
-              className="relative p-2 text-gray-400 hover:text-white transition-colors"
-            >
-              <ShoppingCart size={20} />
-              {itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-racing rounded-full text-[10px] font-bold flex items-center justify-center text-white">
-                  {itemCount}
-                </span>
-              )}
-            </Link>
 
             <button
               data-testid="mobile-menu-toggle" aria-label="Menu" aria-expanded={open}
               onClick={() => setOpen(!open)}
               className="lg:hidden p-2 text-gray-400 hover:text-white"
             >
-              {open ? <X size={20} /> : <List size={20} />}
+              <Icon name={open ? "close" : "menu"} />
             </button>
           </div>
         </div>
@@ -115,7 +99,7 @@ export default function Navbar() {
                     isActive(link.to) ? 'text-racing bg-white/5' : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {link.label}
+                  <Icon name={link.to} /> {link.label}
                 </Link>
               ))}
             </div>

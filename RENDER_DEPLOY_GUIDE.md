@@ -12,10 +12,11 @@
 1. Hubungkan repo dan pilih branch yang akan dirilis. Simpan rahasia di pengaturan environment API.
 2. Isi `MONGO_URL` dengan URI replica set MongoDB, `DB_NAME` dengan nama database, dan `CORS_ORIGINS` dengan origin HTTPS frontend. Pisahkan beberapa origin dengan koma. Batasi akses MongoDB ke jaringan backend.
 3. Isi `BOOKING_ADMIN_TOKEN` dengan nilai acak rahasia untuk membaca GET /api/bookings menggunakan Authorization Bearer. Tanpa token, API menolak pembacaan. Formulir booking dan kontak menyimpan data di MongoDB. Tetapkan akses staf dan jadwal penghapusan data pelanggan.
-4. Untuk pembayaran, isi `STRIPE_API_KEY` dan `STRIPE_WEBHOOK_SECRET` dari mode Stripe yang sama. Daftarkan URL backend dengan path `/api/webhook/stripe` untuk `checkout.session.completed` dan `checkout.session.async_payment_succeeded`. Mulai di mode uji. Jika kunci API kosong, checkout mengembalikan 503.
-5. Isi `REACT_APP_BACKEND_URL` di frontend dengan origin HTTPS backend tanpa akhiran /api atau garis miring. Build ulang setelah perubahan. Semua variabel REACT_APP_ dapat dibaca pengunjung.
-6. Pastikan GET /api/ dan /api/products berhasil, /booking bisa dimuat langsung, formulir tersimpan, dan daftar booking tanpa token menghasilkan 401. Pastikan build menggunakan aturan rewrite serta header di render.yaml.
+4. Isi REACT_APP_BACKEND_URL di frontend dengan origin HTTPS API tanpa akhiran /api. Jangan masukkan rahasia ke frontend.
+5. Pastikan GET /api/ dan /api/services berhasil dan GET /api/bookings tanpa token ditolak. Cocokkan redirect dan header dengan render.yaml. Web lama dapat memuat pengalihan HTML jika aturan dashboard belum disinkronkan.
 
-## Perhatian operasional
+## Antrean
 
-Pembayaran menggunakan transaksi MongoDB. Stok diperiksa saat checkout lalu dikurangi setelah pembayaran. Dua pelanggan bisa membayar untuk stok terakhir. Pantau webhook gagal dan respons 409, cocokkan dengan pesanan di MongoDB dan selesaikan konflik sebelum pengiriman. Uji pembayaran, pembatalan, webhook dan stok di mode uji sebelum mengaktifkan pembayaran riil.
+MongoDB harus mendukung transaksi. API membuat indeks unik pada nomor dan request_id serta indeks TTL untuk pembatasan pengiriman. Setiap transaksi memperbarui penghitung per tanggal servis dan menyimpan booking bersama rincian jasa. Jam memakai WIB. Permintaan ulang dari ringkasan yang sama memakai request_id yang sama.
+
+Harga kosong disimpan sebagai null. Jika bengkel menetapkan harga, sinkronkan SERVICES di backend/server.py dan estimasi frontend/src/components/ServicePicker.jsx sebelum rilis. Server menghitung ulang estimasi dari daftar jasa.

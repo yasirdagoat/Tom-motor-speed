@@ -1,218 +1,129 @@
-import { carBrands } from '../lib/workshop.mjs';
-import { useSearchParams } from 'react-router-dom';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { Calendar } from '../components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { CalendarBlank, CheckCircle } from '@phosphor-icons/react';
-import { format } from 'date-fns';
-import { id as idLocale } from 'date-fns/locale';
 import { useWorkshopSubmit } from '../lib/useWorkshopSubmit';
-import { toast } from 'sonner';
+import { carBrands } from '../lib/workshop.mjs';
+import { ServicePicker, useSelection } from '../components/ServicePicker';
 
-const timeSlots = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
+const hours = ['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00'];
+function jakarta() {
+  return new Date().toLocaleString('sv-SE', {timeZone:'Asia/Jakarta'});
+}
+function slots(date) {
+  const day = new Date(date + 'T12:00:00Z').getUTCDay();
+  const now = jakarta();
+  return hours.filter(time => day && (day !== 6 || time < '15:00') && date+' '+time > now);
+}
 
 export default function BookingPage() {
-  const { t, lang } = useLanguage();
-  const [params] = useSearchParams();
-  const initialService = params.get('service');
-  const [form, setForm] = useState({
-    nama: '', telepon: '', email: '', merek_mobil: '', tipe_mobil: '',
-    plat_nomor: '', layanan: t.services.items[initialService]?.name && /^[0-9]+$/.test(initialService) ? initialService : '', tanggal: '', waktu: '08:00', catatan: '',
-  });
-  const [date, setDate] = useState(null);
-  const [submitted, setSubmitted] = useState(false);
-  const { submit, loading, message } = useWorkshopSubmit(lang);
+  const {lang,t} = useLanguage();
+  const id = lang === 'id';
+  const {items,selected,setSelected,price,total,services} = useSelection();
+  const {submit,loading,message} = useWorkshopSubmit(lang);
+  const [draft,setDraft] = useState({nama:'',telepon:'',merek_mobil:'',tipe_mobil:'',tahun:'',plat_nomor:'',keluhan:'',tanggal:'',waktu:''});
+  const [review,setReview] = useState(null);
+  const [receipt,setReceipt] = useState(null);
+  const request = useRef(null);
+  const [error,setError] = useState('');
+  const [copy,setCopy] = useState('');
+  const text = useRef(null);
+  const heading = useRef(null);
+  const [today,setToday] = useState('');
+  useEffect(()=>setToday(jakarta().slice(0,10)),[]);
+  useEffect(()=>{ if (review) heading.current?.focus(); },[review,receipt]);
 
-  const availableTimes = date?.getDay() === 6 ? timeSlots.filter(time => time < '15:00') : timeSlots;
-  const serviceOptions = t.services.items.map(s => s.name);
-
-  const service = serviceOptions[form.layanan];
-
-  const handleChange = (field, value) => {
-    setForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleDateSelect = (selectedDate) => {
-    if (selectedDate?.getDay() === 6 && form.waktu >= '15:00') handleChange('waktu', '');
-    setDate(selectedDate);
-    handleChange('tanggal', selectedDate ? format(selectedDate, 'yyyy-MM-dd') : '');
-  };
-
-  const disableDays = (day) => {
-    return day.getDay() === 0 || format(day, 'yyyy-MM-dd') < new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-  };
-
-  const handleSubmit = async (e) => {
+  function check(e) {
     e.preventDefault();
-    if (!form.nama || !form.telepon || !form.merek_mobil || !service || !form.tanggal || !availableTimes.includes(form.waktu)) {
-      toast.error(lang === 'id' ? 'Mohon lengkapi semua field wajib' : 'Please fill all required fields');
-      return;
+    if (!items.length) {
+      document.getElementById('choose').scrollIntoView();
+      return setError(id?'Pilih minimal satu jasa.':'Select at least one service.');
     }
-    if (form.telepon && !/^\+?[0-9]{8,15}$/.test(form.telepon.replace(/[ ().-]/g, ''))) {
-      toast.error(lang === 'id' ? 'Masukkan 8–15 digit nomor telepon' : 'Enter a phone number with 8–15 digits');
-      return;
-    }
-    if (await submit('bookings', { ...form, layanan: service })) {
-      setSubmitted(true);
-      toast.success(t.booking.success);
-    }
-  };
-
-  if (submitted) {
-    return (
-      <div data-testid="booking-success" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D] flex items-center justify-center">
-        <div data-reveal="" className="glass rounded-xl p-12 text-center max-w-md mx-4">
-          <CheckCircle size={48} weight="fill" className="text-green-500 mx-auto mb-4" />
-          <h1 role="status" className="font-rajdhani font-bold text-white text-2xl">{t.booking.success}</h1>
-          <p className="mt-3">{service} · {form.tanggal} · {form.waktu} WIB</p>
-          <a
-            href={`https://wa.me/6282126376545?text=${encodeURIComponent(`Halo TomSpeed, saya ${form.nama} sudah booking servis ${service} untuk tanggal ${form.tanggal} pukul ${form.waktu} WIB`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="whatsapp-confirm"
-            className="inline-block mt-6 bg-green-500 hover:bg-green-600 text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-2.5 rounded-md transition-all duration-300 text-sm"
-          >
-            {lang === 'id' ? 'Konfirmasi via WhatsApp' : 'Confirm via WhatsApp'}
-          </a>
-        </div>
-      </div>
-    );
+    if (!/^\+?[0-9]{8,15}$/.test(draft.telepon.replace(/[ ().-]/g,'')))
+      return setError(id?'Masukkan nomor HP dengan 8–15 digit.':'Enter a phone number with 8–15 digits.');
+    if (!slots(draft.tanggal).includes(draft.waktu))
+      return setError(id?'Pilih jadwal yang masih tersedia.':'Choose an available time.');
+    const data = Object.fromEntries(Object.entries(draft).map(([k,v])=>[k,v.trim()]));
+    if (Object.values(data).some(v=>!v) || !/^[A-Za-z0-9][A-Za-z0-9 -]{2,15}$/.test(data.plat_nomor))
+      return setError(id?'Lengkapi semua data dan periksa plat nomor.':'Complete all fields and check the plate number.');
+    const payload = {...data,tahun:Number(data.tahun),plat_nomor:data.plat_nomor.toUpperCase(),jasa:items.map(s=>s.id)};
+    const signature = JSON.stringify(payload);
+    if (request.current?.signature!==signature) request.current={signature,key:crypto.randomUUID()};
+    setError('');
+    setReview({...payload,request_id:request.current.key});
   }
 
-  const inputClass = "w-full bg-surface border border-white/10 rounded-md px-4 py-2.5 text-sm text-white font-inter placeholder-gray-500 focus:border-racing focus:outline-none transition-colors";
+  async function confirm() {
+    const result = await submit('bookings',review);
+    if (result) {
+      setReceipt(result);
+      setSelected([]);
+    }
+  }
 
-  return (
-    <div data-testid="booking-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div data-reveal="">
-          <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">Booking</p>
-          <h1 className="text-4xl sm:text-5xl font-rajdhani font-bold text-white mt-2">{t.booking.title}</h1>
-          <div className="accent-line mt-4 mb-2"></div>
-          <p className="text-sm text-gray-400 font-inter mt-4">{t.booking.subtitle}</p>
-        </div>
+  if (review) {
+    const list = receipt ? receipt.jasa : items;
+    const amount = receipt ? receipt.total : total;
+    const summary = [
+      receipt && 'Booking '+receipt.nomor+' ('+(id?'antrean ke-':'queue #')+receipt.antrean+')',
+      (id?'Nama':'Name')+': '+review.nama, (id?'HP':'Phone')+': '+review.telepon,
+      (id?'Mobil':'Car')+': '+[review.merek_mobil,review.tipe_mobil,review.tahun].join(' '),
+      (id?'Plat':'Plate')+': '+review.plat_nomor,
+      (id?'Jadwal':'Schedule')+': '+review.tanggal.split('-').reverse().join('/')+' '+review.waktu+' WIB',
+      '', id?'Jasa':'Services',
+      ...list.map(s=>'• '+(services.find(x=>x.id===s.id)?.name || s.nama)+' — '+price(s.harga)),
+      (id?'Total estimasi':'Estimated total')+': '+price(amount),'',
+      (id?'Keluhan':'Issue')+': '+review.keluhan,
+    ].filter(s=>s!==null).join('\n');
+    const title = receipt ? (id?'Booking tercatat':'Booking received') : (id?'Cek ringkasan':'Review booking');
+    return <div className="book-shell review" data-testid={receipt?'booking-success':'booking-review-page'}>
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      <p>{receipt ? (id?'Kirim ringkasan ke WhatsApp bengkel untuk konfirmasi jadwal.':'Send this summary to the workshop via WhatsApp to confirm your time.')
+        : (id?'Periksa data sebelum mengambil nomor antrean. Jadwal menunggu konfirmasi bengkel.':'Check your details before requesting a queue number. The workshop will confirm your time.')}</p>
+      <div className="receipt" ref={text}>{summary}</div>
+      {receipt ? <>
+        <a className="primary" data-testid="whatsapp-confirm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/6282126376545?text='+encodeURIComponent(summary)}>{id?'Kirim ke WhatsApp':'Send via WhatsApp'} ↗</a>
+        <button className="secondary" data-testid="copy-message" onClick={async()=>{
+          try { await navigator.clipboard.writeText(summary); setCopy(id?'Pesan disalin.':'Message copied.'); }
+          catch { window.getSelection()?.selectAllChildren(text.current); setCopy(id?'Pilih Salin pada teks yang disorot.':'Copy the highlighted text.'); }
+        }}>{id?'Salin pesan':'Copy message'}</button>
+        <p role="status">{copy}</p>
+      </> : <>
+        {message && <p role={loading?'status':'alert'}>{message}</p>}
+        <button className="primary" disabled={loading} data-testid="booking-submit-btn" onClick={confirm}>{loading?(id?'Mengirim...':'Sending...'):(id?'Ambil nomor booking':'Get booking number')}</button>
+        <button className="secondary" disabled={loading} onClick={()=>setReview(null)}>{id?'Ubah data':'Edit details'}</button>
+      </>}
+    </div>;
+  }
 
-        <form data-reveal=""
-          onSubmit={handleSubmit}
-          className="glass rounded-xl p-6 mt-8 space-y-5"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="booking-name" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.name} *</label>
-              <input id="booking-name" data-testid="booking-name" type="text" value={form.nama} onChange={e => handleChange('nama', e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label htmlFor="booking-phone" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.phone} *</label>
-              <input id="booking-phone" data-testid="booking-phone" type="tel" value={form.telepon} onChange={e => handleChange('telepon', e.target.value)} className={inputClass} />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="booking-email" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.email}</label>
-            <input id="booking-email" data-testid="booking-email" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} className={inputClass} />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="booking-car-brand" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.carBrand} *</label>
-              <Select onValueChange={v => handleChange('merek_mobil', v)}>
-                <SelectTrigger id="booking-car-brand" data-testid="booking-car-brand" className="bg-[#1A1A1A] border-white/10 text-white h-10">
-                  <SelectValue placeholder={t.booking.carBrand} />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
-                  {carBrands.map(brand => (
-                    <SelectItem key={brand} value={brand} className="text-gray-200 focus:bg-white/10 focus:text-white">{brand}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="booking-car-type" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.carType}</label>
-              <input id="booking-car-type" data-testid="booking-car-type" type="text" value={form.tipe_mobil} onChange={e => handleChange('tipe_mobil', e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label htmlFor="booking-plate" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.plate}</label>
-              <input id="booking-plate" data-testid="booking-plate" type="text" value={form.plat_nomor} onChange={e => handleChange('plat_nomor', e.target.value)} className={inputClass} />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="booking-service" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.service} *</label>
-            <Select value={form.layanan} onValueChange={v => handleChange('layanan', v)}>
-              <SelectTrigger id="booking-service" data-testid="booking-service" className="bg-[#1A1A1A] border-white/10 text-white h-10">
-                <SelectValue placeholder={t.booking.service} />
-              </SelectTrigger>
-              <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
-                {serviceOptions.map((s, i) => (
-                  <SelectItem key={s} value={String(i)} className="text-gray-200 focus:bg-white/10 focus:text-white">{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="booking-date" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.date} *</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    id="booking-date" data-testid="booking-date"
-                    type="button"
-                    className={`w-full flex items-center gap-2 bg-surface border border-white/10 rounded-md px-4 py-2.5 text-sm font-inter text-left transition-colors focus:border-racing ${date ? 'text-white' : 'text-gray-500'}`}
-                  >
-                    <CalendarBlank size={16} />
-                    {date ? format(date, 'dd MMMM yyyy', { locale: lang === 'id' ? idLocale : undefined }) : t.booking.date}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 bg-[#1A1A1A] border-white/10 z-[100]" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={handleDateSelect}
-                    disabled={disableDays}
-                    className="bg-[#1A1A1A] text-white rounded-md"
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div>
-              <label htmlFor="booking-time" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.time}</label>
-              <Select value={form.waktu} onValueChange={v => handleChange('waktu', v)}>
-                <SelectTrigger id="booking-time" data-testid="booking-time" className="bg-[#1A1A1A] border-white/10 text-white h-10">
-                  <SelectValue placeholder={t.booking.time} />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1A1A1A] border-white/10 z-[100]">
-                  {availableTimes.map(ts => (
-                    <SelectItem key={ts} value={ts} className="text-gray-200 focus:bg-white/10 focus:text-white">{ts} WIB</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="booking-notes" className="block text-xs text-gray-500 font-inter uppercase tracking-wider mb-1.5">{t.booking.notes}</label>
-            <textarea
-              id="booking-notes" data-testid="booking-notes"
-              value={form.catatan}
-              onChange={e => handleChange('catatan', e.target.value)}
-              rows={3}
-              className={inputClass + ' resize-none'}
-            />
-          </div>
-
-          {message && <p role={loading ? 'status' : 'alert'} className="text-sm text-gray-200">{message}</p>}
-          <button
-            data-testid="booking-submit-btn"
-            type="submit"
-            disabled={loading}
-            className="w-full bg-racing hover:bg-[#D62828] text-white font-rajdhani font-bold tracking-widest uppercase px-6 py-3 rounded-md transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(230,57,70,0.3)] text-sm disabled:opacity-50"
-          >
-            {loading ? (lang === 'id' ? 'Mengirim...' : 'Sending...') : t.booking.submit}
-          </button>
-        </form>
+  function field(key,test) {
+    return {required:true,'data-testid':'booking-'+test,value:draft[key],onChange:e=>{
+      setError('');
+      setDraft({...draft,[key]:e.target.value,...(key==='tanggal'?{waktu:''}:{})});
+    }};
+  }
+  const times=slots(draft.tanggal);
+  return <div data-testid="booking-page" className="book-shell">
+    <h1>{t.booking.title}</h1>
+    <p>{t.booking.subtitle}</p>
+    <h2 id="choose">{id?'1. Pilih jasa':'1. Choose services'}</h2>
+    {!selected.length && error && <p role="alert">{error}</p>}
+    <ServicePicker booking />
+    <form id="details" onSubmit={check}>
+      <h2>{id?'2. Data mobil dan jadwal':'2. Car details and schedule'}</h2>
+      <p>{t.contact.hoursDetail} · {t.contact.closed}</p>
+      <div className="fields">
+        <label>{t.booking.name}<input {...field('nama','name')} autoComplete="name" maxLength={120}/></label>
+        <label>{id?'Nomor HP':'Phone number'}<input {...field('telepon','phone')} type="tel" autoComplete="tel" maxLength={22}/></label>
+        <label>{t.booking.carBrand}<select {...field('merek_mobil','car-brand')}><option value="">{id?'Pilih merek':'Select brand'}</option>{carBrands.map(b=><option key={b}>{b}</option>)}</select></label>
+        <label>{id?'Model mobil':'Model'}<input {...field('tipe_mobil','car-type')} maxLength={120}/></label>
+        <label>{id?'Tahun mobil':'Year'}<input {...field('tahun','year')} inputMode="numeric" type="number" min="1886" max={today.slice(0,4)}/></label>
+        <label>{t.booking.plate}<input {...field('plat_nomor','plate')} minLength={3} maxLength={16}/></label>
+        <label className="wide">{id?'Keluhan atau kebutuhan servis':'Issue or service request'}<textarea {...field('keluhan','notes')} maxLength={1000} rows={3}/></label>
+        <label>{t.booking.date}<input type="date" {...field('tanggal','date')} min={today}/></label>
+        <label>{t.booking.time} (WIB)<select {...field('waktu','time')}><option value="">{id?'Pilih jam':'Select time'}</option>{times.map(h=><option key={h}>{h}</option>)}</select></label>
       </div>
-    </div>
-  );
+      {draft.tanggal&&!times.length && <p role="alert">{id?'Tidak ada jam tersedia. Pilih tanggal lain.':'No available times. Choose another date.'}</p>}
+      {error && selected.length>0 && <p role="alert">{error}</p>}
+      <button className="primary" type="submit" data-testid="booking-review">{id?'Cek ringkasan':'Review booking'} →</button>
+    </form>
+  </div>;
 }

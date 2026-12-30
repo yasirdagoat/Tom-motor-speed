@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
           {/* Brand */}
           <div>
-            <Link to="/" aria-label={t.nav.home} className="wordmark"><i />Tom<span>Speed</span></Link>
+            <Link to="/" aria-label={'TomSpeed · '+t.nav.home} className="wordmark"><i />Tom<span>Speed</span></Link>
           </div>
 
           {/* Quick Links */}
@@ -22,7 +22,6 @@ export default function Footer() {
             <div className="accent-line mb-4"></div>
             <div className="space-y-2">
               <Link to="/layanan" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.services}</Link>
-              <Link to="/spare-parts" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.spareParts}</Link>
               <Link to="/booking" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.booking}</Link>
               <Link to="/kontak" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.contact}</Link>
             </div>
