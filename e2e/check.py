@@ -118,16 +118,11 @@ def navigation(page, mobile):
             check_map(ui("contact-page"))
         if view == "spare-parts":
             expect(page.locator('[data-testid^="add-to-cart-"]').first).to_be_visible()
-        if view == "services":
-            expect(ui("service-card").locator('img[src="/tomspeed-card.png"]')).to_be_visible()
         if view == "about":
             expect(page.locator('img[src="/tomspeed-card.png"]')).to_have_count(0)
         if view == "contact":
             card = ui("business-card")
             expect(card).to_be_visible()
-            image = card.locator('a[href="/tomspeed-card.png"] img')
-            image.scroll_into_view_if_needed()
-            wait_for_value(page, "document.querySelector('[data-testid=business-card] img').naturalWidth > 0")
             expect(card.locator('a[href="tel:+62226046910"]')).to_contain_text("(022) 6046910")
             expect(card.locator(f'a[href="{MAPS}"]').first).to_contain_text(ADDRESS)
             expect(card.locator('a[href^="https://wa.me/"]').first).to_have_attribute("href", WHATSAPP)

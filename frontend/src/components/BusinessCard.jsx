@@ -1,4 +1,3 @@
-import ServiceCardImage from './ServiceCardImage';
 import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
 import { MapPin, Phone, WhatsappLogo, Clock } from '@phosphor-icons/react';
@@ -7,8 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 export default function BusinessCard() {
   const { t, lang } = useLanguage();
   return (
-    <section data-testid="business-card" className="business glass">
-      <ServiceCardImage />
+    <section data-testid="business-card" className="glass rounded-xl p-6">
       <div>
         <h2 className="font-rajdhani text-3xl text-white">{workshop.name}</h2>
         <p className="text-racing mb-4">Specialist Injection</p>
