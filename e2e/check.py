@@ -329,6 +329,7 @@ def public_html(browser):
         response = page.goto(SITE + path, wait_until="domcontentloaded")
         assert response.status == 200
         expect(page.locator("main h1")).to_have_count(1)
+        expect(page.locator("main h1")).to_be_visible()
         expect(page.locator("footer")).to_contain_text(ADDRESS)
         expect(page.locator("img:not([alt])")).to_have_count(0)
         schema = json.loads(page.locator('script[type="application/ld+json"]').text_content())
