@@ -12,6 +12,7 @@ export function useWorkshopSubmit(lang) {
     limited: id ? 'Terlalu banyak permintaan. Coba lagi nanti.' : 'Too many requests. Try again later.',
     invalid: id ? 'Periksa kembali data formulir.' : 'Check your form details.',
     unavailable: id ? 'Pengiriman gagal. Layanan belum tersedia. Coba lagi nanti.' : 'Could not send. Service unavailable. Try again later.',
+    conflict: id ? 'Data berbeda dari permintaan sebelumnya. Hubungi bengkel untuk memeriksa booking.' : 'Details differ from the previous request. Ask the workshop to check your booking.',
     uncertain: id ? 'Pengiriman belum terkonfirmasi. Periksa koneksi dan hubungi bengkel sebelum mengirim ulang.' : 'Delivery unconfirmed. Check your connection and contact the workshop before resending.',
   };
 
@@ -34,7 +35,7 @@ export function useWorkshopSubmit(lang) {
         setStatus('sent');
         return result;
       }
-      setStatus(response.status === 429 ? 'limited' : response.status === 422 ? 'invalid' : response.status === 503 ? 'unavailable' : 'uncertain');
+      setStatus(response.status === 429 ? 'limited' : response.status === 422 ? 'invalid' : response.status === 409 ? 'conflict' : response.status === 503 && endpoint !== 'bookings' ? 'unavailable' : 'uncertain');
     } catch {
       // A lost response does not prove the server failed to save the submission.
       setStatus('uncertain');
@@ -46,5 +47,5 @@ export function useWorkshopSubmit(lang) {
     return false;
   }
 
-  return { submit, loading, message: messages[status] };
+  return { submit, loading, status, message: messages[status] };
 }

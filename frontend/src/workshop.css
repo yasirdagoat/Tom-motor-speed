@@ -271,3 +271,9 @@ html:has(.estimate) { scroll-padding-bottom:125px }
 .service-search small { display:inline-block; min-width:5em; font-weight:bold }
 .service-search li:hover { background:#ffffff0c }
 .service-search a { text-decoration:underline }
+
+.booking-steps { display:flex; gap:10px; margin:24px 0; color:#bdbdc6; font-size:clamp(.8rem,2vw,1rem) }
+.booking-steps li { flex:1; border-top:3px solid #ffffff32; padding-top:10px }
+.booking-steps [aria-current] { color:white; font-weight:bold; border-color:#ff404d }
+.estimate .primary { margin:0; width:auto; flex:none; max-width:48% }
+.estimate .primary:disabled { cursor:not-allowed }

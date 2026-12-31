@@ -1,8 +1,8 @@
 import {getFaq} from '../lib/search.mjs';
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { formatIDR } from '../lib/utils-app';
+import { API_URL, formatIDR } from '../lib/utils-app';
 import { workshop } from '../lib/workshop.mjs';
 import Icon from './Icon';
 
@@ -11,20 +11,29 @@ const Selection = createContext(null);
 
 export function SelectionProvider({children}) {
   const [selected, setSelected] = useState([]);
-  return <Selection.Provider value={{selected,setSelected}}>{children}</Selection.Provider>;
+  const [prices,setPrices] = useState({});
+  useEffect(()=>{
+    const controller = new AbortController();
+    fetch(API_URL+'/services',{signal:controller.signal})
+      .then(r=>r.ok?r.json():[])
+      .then(rows=>setPrices(Object.fromEntries(rows.filter(s=>ids.includes(s.id) && Number.isSafeInteger(s.harga) && s.harga>=0).map(s=>[s.id,s.harga]))))
+      .catch(()=>{}); // Unknown prices stay subject to confirmation.
+    return ()=>controller.abort();
+  },[]);
+  return <Selection.Provider value={{selected,setSelected,prices}}>{children}</Selection.Provider>;
 }
 
 export function useSelection() {
-  const {selected,setSelected} = useContext(Selection);
+  const {selected,setSelected,prices} = useContext(Selection);
   const {lang,t} = useLanguage();
-  const services = ids.map((id,i) => ({...t.services.items[i],id,harga:null}));
+  const services = ids.map((id,i) => ({...t.services.items[i],id,harga:prices[id] ?? null}));
   const items = services.filter(s => selected.includes(s.id));
   const total = !items.length || items.some(s => s.harga == null) ? null : items.reduce((sum,s) => sum+s.harga,0);
   const price = n => n == null ? (lang === 'id' ? 'Dikonfirmasi setelah pengecekan' : 'Confirmed after inspection') : formatIDR(n);
   return {selected,setSelected,services,items,total,price};
 }
 
-export function ServicePicker({booking=false}) {
+export function ServicePicker({booking=false,onNext}) {
   const {lang} = useLanguage();
   const id = lang === 'id';
   const {selected,setSelected,services,price,total} = useSelection();
@@ -58,7 +67,9 @@ export function ServicePicker({booking=false}) {
     {(booking || selected.length>0) && <div className="estimate">
       <div aria-live="polite"><small>{id?'Total estimasi':'Estimated total'} · {selected.length} {id?'jasa':'selected'}</small>
         <b>{selected.length ? price(total) : (id?'Pilih jasa dahulu':'Choose a service')}</b></div>
-      {booking ? <a href={selected.length?'#details':'#choose'}>{id?(selected.length?'Isi data':'Pilih jasa'):(selected.length?'Details':'Choose')} ↓</a>
+      {booking ? <button className="primary" type="button" data-testid="booking-next" disabled={!selected.length} onClick={onNext}>
+        {id?'Isi data':'Details'} →
+      </button>
         : <Link data-testid="continue-booking" to="/booking">{id?'Lanjut booking':'Book now'} →</Link>}
     </div>}
   </div>;
