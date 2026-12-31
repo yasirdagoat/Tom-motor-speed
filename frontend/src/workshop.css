@@ -193,7 +193,28 @@ nav[data-testid] > div:first-child { padding-right: 62px; }
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
 
-nav a[data-testid*="nav-"] { display:flex; align-items:center; gap:7px; min-height:44px }
+nav .page-button {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
+  padding:8px 13px; font-size:14px; font-weight:700; color:#eeeef2;
+  background:#ffffff08; border:1px solid #ffffff24; border-radius:9px;
+}
+nav .page-button:hover, nav .page-button[aria-current] {
+  background:#ff404d14; border-color:#ff596580; color:#ff828b;
+}
+nav .page-button[href="/booking"] { background:#c6192a; color:white; border-color:#fa5260 }
+nav .page-button[href="/booking"]:hover { background:#dc2635 }
+nav .page-button[aria-current] { box-shadow:inset 0 -3px #ff5965 }
+nav .page-button[href="/booking"][aria-current] { box-shadow:inset 0 -3px white }
+.footer-links { display:flex; flex-wrap:wrap; gap:8px; align-content:start }
+@media (width < 64rem) {
+  .mobile-links { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:0 8px 8px }
+  .mobile-links:not(.expanded) .page-button { flex-direction:column; gap:1px; font-size:clamp(11px,3vw,14px); padding:3px 0; line-height:16px }
+  .mobile-links.expanded { grid-template-columns:1fr; max-height:calc(100dvh - 68px); overflow:auto }
+  .mobile-links.expanded .page-button { justify-content:flex-start }
+  nav[data-testid="navbar"] + main { padding-top:52px }
+  :root:has(.mobile-links) { scroll-padding-top:130px }
+}
+
 nav a svg { width:17px; flex:none }
 nav button { min-height:42px }
 .picker { margin:1.7rem 0 }

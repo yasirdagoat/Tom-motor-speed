@@ -4,8 +4,30 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 
+export function PageLinks({prefix, onNavigate}) {
+  const {t} = useLanguage();
+  const location = useLocation();
+  const links = [
+    { to: '/', label: t.nav.home },
+    { to: '/layanan', label: t.nav.services },
+    { to: '/booking', label: t.nav.booking },
+    { to: '/kontak', label: t.nav.contact },
+    { to: '/tentang', label: t.nav.about },
+  ];
+
+  const isActive = (path) => location.pathname === path;
+
+  return links.map(({to,label})=>(
+    <Link key={to} to={to} onClick={onNavigate} className="page-button"
+      aria-current={isActive(to)?'page':undefined}
+      data-testid={(prefix?prefix+'-':'')+'nav-'+(to.slice(1)||'home')}>
+      <Icon name={to}/> {label}
+    </Link>
+  ));
+}
+
 export default function Navbar() {
-  const { t, lang, toggleLang } = useLanguage();
+  const { lang, toggleLang } = useLanguage();
   const [open, setOpen] = useState(false);
   const location = useLocation();
 
@@ -25,16 +47,6 @@ export default function Navbar() {
     if (canonical) canonical.href = site + path;
   }, [location.pathname]);
 
-  const links = [
-    { to: '/', label: t.nav.home },
-    { to: '/layanan', label: t.nav.services },
-    { to: '/booking', label: t.nav.booking },
-    { to: '/kontak', label: t.nav.contact },
-    { to: '/tentang', label: t.nav.about },
-  ];
-
-  const isActive = (path) => location.pathname === path;
-
   return (
     <nav data-testid="navbar" className="fixed top-0 left-0 right-0 z-50 bg-[#0D0D0D]/80 backdrop-blur-xl border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -45,19 +57,8 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Links */}
-          <div className="hidden lg:flex items-center gap-1">
-            {links.map(link => (
-              <Link
-                key={link.to}
-                to={link.to}
-                data-testid={`nav-${link.to.replace('/', '') || 'home'}`}
-                className={`px-3 py-2 text-sm font-inter transition-colors duration-200 rounded-md ${
-                  isActive(link.to) ? 'text-racing bg-white/5' : 'text-gray-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Icon name={link.to} /> {link.label}
-              </Link>
-            ))}
+          <div className="hidden lg:flex items-center gap-2">
+            <PageLinks />
           </div>
 
           {/* Right Actions */}
@@ -72,7 +73,7 @@ export default function Navbar() {
             </button>
 
             <button
-              data-testid="mobile-menu-toggle" aria-label="Menu" aria-expanded={open}
+              data-testid="mobile-menu-toggle" aria-label={lang==='id'?'Menu navigasi':'Navigation menu'} aria-controls="mobile-links" aria-expanded={open}
               onClick={() => setOpen(!open)}
               className="lg:hidden p-2 text-gray-400 hover:text-white"
             >
@@ -82,30 +83,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
-
-        {open && (
-          <div data-reveal=""
-            className="lg:hidden bg-[#0D0D0D]/95 backdrop-blur-xl border-b border-white/10"
-          >
-            <div className="px-4 py-4 space-y-1">
-              {links.map(link => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setOpen(false)}
-                  data-testid={`mobile-nav-${link.to.replace('/', '') || 'home'}`}
-                  className={`block px-3 py-2 text-sm font-inter rounded-md ${
-                    isActive(link.to) ? 'text-racing bg-white/5' : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  <Icon name={link.to} /> {link.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-
+      <div id="mobile-links" className={'mobile-links lg:hidden'+(open?' expanded':'')}>
+        <PageLinks prefix="mobile" onNavigate={()=>setOpen(false)}/>
+      </div>
     </nav>
   );
 }

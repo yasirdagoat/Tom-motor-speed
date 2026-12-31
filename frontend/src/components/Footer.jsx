@@ -1,3 +1,4 @@
+import { PageLinks } from './Navbar';
 import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { MapPin, Phone, WhatsappLogo, Clock } from '@phosphor-icons/react';
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <footer data-testid="footer" className="bg-[#0A0A0A] border-t border-white/10 pt-16 pb-8">
@@ -16,16 +17,9 @@ export default function Footer() {
             <Link to="/" aria-label={'TomSpeed · '+t.nav.home} className="wordmark"><i />Tom<span>Speed</span></Link>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h2 className="font-rajdhani font-bold text-white uppercase tracking-wider mb-4">{t.nav.services}</h2>
-            <div className="accent-line mb-4"></div>
-            <div className="space-y-2">
-              <Link to="/layanan" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.services}</Link>
-              <Link to="/booking" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.booking}</Link>
-              <Link to="/kontak" className="block text-sm text-gray-400 hover:text-racing transition-colors">{t.nav.contact}</Link>
-            </div>
-          </div>
+          <nav aria-label={lang==='id'?'Navigasi bawah':'Footer navigation'} className="footer-links">
+            <PageLinks prefix="footer"/>
+          </nav>
 
           {/* Contact */}
           <div>

@@ -117,10 +117,17 @@ def navigation(page, mobile, lang):
     expect(ui("hero-cta-booking")).to_have_attribute("href", "/booking")
     for target, view in (("layanan", "services"), ("booking", "booking"),
                          ("kontak", "contact"), ("tentang", "about"), ("home", "home")):
+        nav = ui(("mobile-nav-" if mobile else "nav-") + target)
+        expect(nav).to_be_in_viewport(ratio=0.99)
+        expect(ui("footer-nav-" + target)).to_have_attribute("href", "/" if target == "home" else "/" + target)
         if mobile:
             ui("mobile-menu-toggle").click()
+            expect(ui("mobile-menu-toggle")).to_have_attribute("aria-expanded", "true")
         ui(("mobile-nav-" if mobile else "nav-") + target).click()
         check_page(page, view + "-page")
+        expect(nav).to_have_attribute("aria-current", "page")
+        if mobile:
+            expect(ui("mobile-menu-toggle")).to_have_attribute("aria-expanded", "false")
         if view == "services":
             for service in SERVICES:
                 expect(ui("service-" + service)).to_be_visible()
