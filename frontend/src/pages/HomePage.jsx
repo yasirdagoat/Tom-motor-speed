@@ -1,4 +1,5 @@
-import { ServicePicker } from '../components/ServicePicker';
+import ServiceSearch from '../components/ServiceSearch';
+import { ServicePicker, FAQ } from '../components/ServicePicker';
 import WorkshopMap from '../components/WorkshopMap';
 import { workshop } from '../lib/workshop.mjs';
 import React from 'react';
@@ -14,6 +15,7 @@ export default function HomePage() {
 
   return (
     <div data-testid="home-page">
+      <div className="pt-20"><ServiceSearch /></div>
       <WorkshopHero />
 
       {/* Services Preview */}
@@ -32,6 +34,7 @@ export default function HomePage() {
       </section>
 
       <WorkshopGallery />
+      <div className="max-w-7xl mx-auto px-5"><FAQ /></div>
 
       {/* Map Section */}
       <section data-testid="map-section" className="py-16 bg-[#0D0D0D]">

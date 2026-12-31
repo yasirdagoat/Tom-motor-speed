@@ -1,3 +1,4 @@
+import {getFaq} from '../lib/search.mjs';
 import React, { createContext, useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
@@ -42,7 +43,7 @@ export function ServicePicker({booking=false}) {
     <div className="service-grid">
       {services.map(s=>{
         const active = selected.includes(s.id);
-        return <article key={s.id} className={active?'chosen':''}>
+        return <article id={'service-'+s.id} key={s.id} className={active?'chosen':''}>
           <Icon name={s.id}/>
           <h3>{s.name}</h3><p>{s.desc}</p>
           <strong>{price(s.harga)}</strong>
@@ -65,18 +66,8 @@ export function ServicePicker({booking=false}) {
 
 export function FAQ() {
   const {lang,t}=useLanguage();
-  const questions = lang==='id' ? [
-    ['Kapan saya bisa datang?',t.contact.hoursDetail+'. Minggu tutup. Tunggu konfirmasi jadwal dari bengkel.'],
-    ['Di mana lokasi bengkel?',workshop.address],
-    ['Berapa biaya servis?', 'Biaya dikonfirmasi setelah pengecekan. Tidak ada pembayaran di website.'],
-    ['Bagaimana cara memastikan jadwal?', 'Setelah mendapat nomor booking, kirim ringkasan lewat WhatsApp dan tunggu balasan bengkel. Nomor antrean mengikuti tanggal servis.']
-  ] : [
-    ['When can I visit?',t.contact.hoursDetail+'. Closed Sundays. Wait for the workshop to confirm your time.'],
-    ['Where is the workshop?',workshop.address],
-    ['How much will it cost?', 'Prices are confirmed after inspection. No online payment is required.'],
-    ['How do I confirm my time?', 'Send your booking summary via WhatsApp and wait for the workshop to reply. Queue numbers are assigned per service date.']
-  ];
+  const questions = getFaq(lang,t);
   return <section className="faq"><h2>{lang==='id'?'Pertanyaan umum':'Frequently asked questions'}</h2>
-    {questions.map(([q,a],i)=><details key={i}><summary>{q}</summary><p>{i===1?<a href={workshop.maps}>{a} ↗</a>:a}</p></details>)}
+    {questions.map(({id,label:q,answer:a},i)=><details id={'faq-'+id} key={id}><summary>{q}</summary><p>{i===1?<a href={workshop.maps}>{a} ↗</a>:a}</p></details>)}
   </section>;
 }

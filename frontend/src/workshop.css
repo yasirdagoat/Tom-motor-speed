@@ -258,3 +258,16 @@ html:has(.estimate) { scroll-padding-bottom:125px }
   *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
   .service-grid article:hover { transform:none }
 }
+
+.service-search { width:min(1216px,90%); margin:0 auto 16px; color:white }
+[data-testid="services-page"] .service-search { width:100%; margin-bottom:28px }
+[data-testid="home-page"] .pit { padding-top:0 }
+.service-search>div { display:flex; gap:12px; align-items:center; padding:0 14px; background:#18181b; border:1px solid #ffffff38; border-radius:10px }
+.service-search input { flex:1; min-width:0; background:transparent; font-size:16px; height:48px }
+.service-search svg,.service-search small { color:#ff707b }
+.service-search button { min-height:44px; min-width:44px }
+.service-search li { padding:6px 12px; border-bottom:1px solid #ffffff26 }
+.service-search li button { width:100%; text-align:left }
+.service-search small { display:inline-block; min-width:5em; font-weight:bold }
+.service-search li:hover { background:#ffffff0c }
+.service-search a { text-decoration:underline }

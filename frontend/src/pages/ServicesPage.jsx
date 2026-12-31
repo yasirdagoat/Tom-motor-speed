@@ -1,3 +1,4 @@
+import ServiceSearch from '../components/ServiceSearch';
 import React from 'react';
 import { carBrands } from '../lib/workshop.mjs';
 import { useLanguage } from '../context/LanguageContext';
@@ -10,6 +11,7 @@ export default function ServicesPage() {
   return (
     <div data-testid="services-page" className="pt-24 pb-16 min-h-screen bg-[#0D0D0D]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ServiceSearch />
         <div data-reveal="">
           <p className="text-xs uppercase tracking-[0.2em] text-amber font-inter">{t.nav.services}</p>
           <h1 className="text-4xl sm:text-5xl font-rajdhani font-bold text-white mt-2">{t.services.title}</h1>
