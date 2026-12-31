@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
@@ -32,15 +34,37 @@ SERVICES = {
 }
 
 
+async def ensure_indexes():
+    # Legacy bookings have neither a request ID nor a public number.
+    for field in ("request_id", "nomor"):
+        await db.bookings.create_index(field, unique=True, sparse=True)
+    await db.submit_limits.create_index("expires", expireAfterSeconds=0)
+
+
+async def prepare():
+    try:
+        await asyncio.wait_for(ensure_indexes(), timeout=10)
+    except (PyMongoError, TimeoutError) as exc:
+        logging.warning("Database initialization pending (%s)", type(exc).__name__)
+        return False
+    app.state.indexed = True
+    return True
+
+
+async def retry_indexes():
+    while not await prepare():
+        await asyncio.sleep(10)
+
+
 @asynccontextmanager
 async def lifespan(app):
+    app.state.indexed = False
+    task = asyncio.create_task(retry_indexes())
     try:
-        # Legacy bookings have neither a request ID nor a public number.
-        for field in ("request_id", "nomor"):
-            await db.bookings.create_index(field, unique=True, sparse=True)
-        await db.submit_limits.create_index("expires", expireAfterSeconds=0)
         yield
     finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
         await client.close()
 
 
@@ -50,7 +74,10 @@ api_router = APIRouter(prefix="/api")
 
 @app.middleware("http")
 async def protect_responses(request: Request, call_next):
-    response = await call_next(request)
+    if request.method == "POST" and request.url.path in ("/api/bookings", "/api/contact") and not request.app.state.indexed:
+        response = JSONResponse({"detail": "Layanan belum siap."}, status_code=503)
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     if request.url.path.startswith(("/api/bookings", "/api/contact")):
         response.headers["Cache-Control"] = "no-store"
@@ -111,13 +138,14 @@ class ContactCreate(Customer):
     pesan: str = Field(min_length=1, max_length=2000)
 
 
-async def limit_submissions(request, phone):
+async def limit_submissions(request, phone=None):
     # Shared, expiring counters work across workers. Never trust client-supplied IP headers.
     now = datetime.now(timezone.utc)
     window = int(now.timestamp()) // 600
     keys = [("ip", request.client.host if request.client else "unknown", 60)]
     if phone:
-        keys.append(("phone", re.sub(r"[^0-9]", "", phone), 6))
+        digits = re.sub(r"[^0-9]", "", phone)
+        keys = [("phone", re.sub("^08", "628", digits), 6)]
     for kind, value, limit in keys:
         digest = sha256(f"{window}-{kind}-{value}".encode()).hexdigest()
         counter = await db.submit_limits.find_one_and_update(
@@ -133,6 +161,18 @@ async def root():
     return {"message": "TomSpeed Levin Motor Sport API"}
 
 
+@api_router.get("/ready")
+async def ready():
+    ok = app.state.indexed
+    if ok:
+        try:
+            await asyncio.wait_for(db.command("ping"), timeout=2)
+        except (PyMongoError, TimeoutError):
+            ok = False
+    return JSONResponse({"ready": ok}, status_code=200 if ok else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
 @api_router.get("/services")
 async def services():
     return [{"id": key, **item} for key, item in SERVICES.items()]
@@ -144,6 +184,7 @@ def receipt(doc):
 
 @api_router.post("/bookings")
 async def create_booking(req: BookingCreate, request: Request):
+    await limit_submissions(request)
     data = req.model_dump(mode="json")
     data["service_ids"] = data.pop("jasa")
     lookup = {"request_id": data["request_id"]}
@@ -192,18 +233,25 @@ async def create_booking(req: BookingCreate, request: Request):
 
 
 @api_router.get("/bookings")
-async def get_bookings(request: Request):
+async def get_bookings(request: Request, page: int = 1, limit: int = 100):
     token = os.getenv("BOOKING_ADMIN_TOKEN")
     if not token or not secrets.compare_digest(
         request.headers.get("Authorization", "").encode(), f"Bearer {token}".encode()
     ):
         raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Bearer"})
-    return await db.bookings.find({}, {"_id": 0}).to_list(100)
+    if not (1 <= page <= 10000 and 1 <= limit <= 100):
+        raise HTTPException(422, "Halaman tidak valid.")
+    fields = {key: 1 for key in ("id", "nomor", "antrean", "nama", "telepon", "tanggal", "waktu",
+                                "merek_mobil", "tipe_mobil", "tahun", "plat_nomor", "keluhan",
+                                "status", "jasa", "total", "created_at")}
+    return await db.bookings.find({}, {**fields, "_id": 0}).sort("_id", -1).skip((page - 1) * limit).to_list(limit)
 
 
 @api_router.post("/contact")
 async def create_contact(req: ContactCreate, request: Request):
-    await limit_submissions(request, req.telepon)
+    await limit_submissions(request)
+    if req.telepon:
+        await limit_submissions(request, req.telepon)
     contact_id = str(uuid.uuid4())
     await db.contacts.insert_one({
         "id": contact_id,

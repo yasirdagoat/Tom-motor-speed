@@ -34,14 +34,31 @@ async def run_checks():
                 ) as api:
                     await check_routes(server, api, origin)
         finally:
-            from pymongo import AsyncMongoClient
-            async with AsyncMongoClient(os.environ["MONGO_URL"]) as cleanup:
-                await cleanup.drop_database(name)
-                assert name not in await cleanup.list_database_names()
+            if os.getenv("TEST_CLEANUP") != "explicitly-approved":
+                print("Retained local QA database", name)
+            else:
+                from pymongo import AsyncMongoClient
+                async with AsyncMongoClient(os.environ["MONGO_URL"]) as cleanup:
+                    await cleanup.drop_database(name)
+                    assert name not in await cleanup.list_database_names()
 
 
 async def check_routes(server, api, origin):
-    assert (await api.get("")).status_code == 200
+    for _ in range(100):
+        if server.app.state.indexed:
+            break
+        await asyncio.sleep(.05)
+    assert (await api.get("ready")).json() == {"ready": True}
+    with patch.object(server.db, "command", side_effect=TimeoutError):
+        assert (await api.get("ready")).status_code == 503
+        assert (await api.get("")).status_code == 200
+    server.app.state.indexed = False
+    with patch.object(server, "ensure_indexes", side_effect=TimeoutError):
+        assert not await server.prepare()
+        assert (await api.post("bookings", json={})).status_code == 503
+        assert (await api.get("")).status_code == 200
+    assert await server.prepare()
+    assert (await api.get("ready")).status_code == 200
     for route in ["products", "categories", "checkout/status/session"]:
         assert (await api.get(route)).status_code == 404
     for route in ["checkout", "webhook/stripe"]:
@@ -95,12 +112,23 @@ async def check_routes(server, api, origin):
     assert (await api.get("bookings")).status_code == 401
     admin = await api.get("bookings", headers={"Authorization": "Bearer local-test"})
     assert len(admin.json()) == 5 and admin.headers["cache-control"] == "no-store"
+    assert all("request_id" not in row and "_id" not in row for row in admin.json())
+    headers = {"Authorization": "Bearer local-test"}
+    assert (await api.get("bookings?limit=101", headers=headers)).status_code == 422
+    assert (await api.get("bookings?limit=1&page=2", headers=headers)).json() == admin.json()[1:2]
     contact = {"nama": "QA", "pesan": "Hello", "telepon": "081200009999"}
     assert (await api.post("contact", json=contact | {"email": "bad"})).status_code == 422
     assert (await api.post("contact", json=contact | {"pesan": "a"*2001})).status_code == 422
     for _ in range(6):
         assert set((await api.post("contact", json=contact)).json()) == {"id"}
     assert (await api.post("contact", json=contact)).status_code == 429
+    for number in ["6281200009999", "+62 812-0000-9999"]:
+        assert (await api.post("contact", json=contact | {"telepon": number})).status_code == 429
+    with patch.object(server, "datetime", wraps=datetime) as clock:
+        clock.now.return_value = datetime.now(server.timezone.utc) + timedelta(days=1)
+        for _ in range(60):
+            assert (await api.post("contact", json={"nama":"[TEST]", "pesan":"[TEST]"})).status_code == 200
+        assert (await api.post("contact", json=contact)).status_code == 429
     print("Passed legacy records, concurrent queue, retries, price authority, hours, privacy, contact and rate limits.")
 
 
