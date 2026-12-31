@@ -196,7 +196,32 @@ def contact(page):
     expect(ui("contact-name")).to_be_hidden()
 
 
-def booking(page, lang):
+def search(page, lang):
+    for path in ("/", "/layanan"):
+        page.goto(SITE + path)
+        box = page.locator(".service-search input")
+        box.fill("mesin brebet" if lang == "id" else "check engine")
+        page.locator(".service-search li button").first.click()
+        expect(page.get_by_test_id("service-diagnosis")).to_be_focused()
+        expect(page.get_by_test_id("service-diagnosis")).to_have_attribute("aria-pressed", "false")
+        box.fill("jam buka" if lang == "id" else "opening times")
+        page.locator(".service-search li button").first.click()
+        expect(page.locator("#faq-hours p")).to_be_visible()
+        box.fill("zzzzzzzzz")
+        expect(page.locator(".service-search a")).to_have_attribute("href", WHATSAPP)
+        box.press("Escape")
+        expect(box).to_have_value("")
+        assert "zzzzzzzzz" not in page.url
+    photos = page.get_by_test_id("service-photos")
+    photos.scroll_into_view_if_needed()
+    assert photos.evaluate("el=>el.nextElementSibling.matches('.faq')")
+    for img, src in zip(photos.locator("img").all(), ["09", "toyota-1600"], strict=True):
+        expect(img).to_have_attribute("src", f"/workshop/{src}.webp")
+        img.scroll_into_view_if_needed()
+        img.evaluate("el=>el.decode()")
+
+
+def booking(page, lang, conflict=False):
     ui = page.get_by_test_id
     page.goto(SITE + "/layanan")
     ui("symptom-diagnosis").click()
@@ -241,6 +266,26 @@ def booking(page, lang):
     expect(submit).to_be_visible()
     expect(page.locator("main")).to_contain_text(fields["name"])
     assert not page.evaluate("posts.length")
+
+    page.locator(".review button.secondary").click()
+    ui("edit-services").click()
+    expect(ui("service-diagnosis")).to_have_attribute("aria-pressed", "true")
+    ui("booking-next").click()
+    expect(time).to_have_value("10:00")
+    expect(ui("booking-notes")).to_have_value(fields["notes"])
+    review.click()
+    if conflict:
+        submit.click()
+        wait_for_value(page, "posts.length === 1")
+        page.evaluate("reply({},409)")
+        expect(page.get_by_role("alert")).to_be_visible()
+        expect(submit).to_be_disabled()
+        expect(page.locator(".review a")).to_have_attribute("href", WHATSAPP)
+        key = page.evaluate("posts[0].data.request_id")
+        page.reload()
+        assert page.evaluate("sessionStorage.getItem('tomspeed.pending')") == key
+        expect(page.get_by_role("alert")).to_be_visible()
+        return
 
     page.clock.install()
     for count, outcome in enumerate(("offline", "timeout", 422, 429, 503, "success"), 1):
@@ -295,6 +340,7 @@ def booking(page, lang):
     page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error('Denied')}}")
     ui("copy-message").click()
     wait_for_value(page, "window.getSelection().toString().includes('TS-')")
+    assert page.evaluate("sessionStorage.getItem('tomspeed.pending')") is None
     assert "081234567890" not in page.url
     assert "081234567890" not in page.evaluate("JSON.stringify(localStorage)")
 
@@ -341,8 +387,10 @@ def run(browser, width, lang):
         for legacy in ["/cart", "/checkout", "/checkout/success", "/spare-parts"]:
             page.goto(SITE + legacy)
             expect(page).to_have_url(SITE + "/layanan")
+        search(page, lang)
         contact(page)
         booking(page, lang)
+        booking(page, lang, conflict=True)
         assert not errors, errors
     finally:
         if errors:
