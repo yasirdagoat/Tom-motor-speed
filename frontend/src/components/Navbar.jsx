@@ -57,7 +57,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Links */}
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="desktop-links">
             <PageLinks />
           </div>
 

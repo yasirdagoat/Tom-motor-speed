@@ -129,6 +129,15 @@ def navigation(page, mobile, lang):
         if mobile:
             expect(ui("mobile-menu-toggle")).to_have_attribute("aria-expanded", "false")
         if view == "services":
+            if not mobile:
+                # A global .hidden override must never hide the desktop navigation.
+                expect(ui("navbar").locator(".hidden")).to_have_count(0)
+                ui("footer-nav-layanan").scroll_into_view_if_needed()
+                expect(ui("footer-nav-layanan")).to_be_in_viewport()
+                for key in ("home", "layanan", "booking", "kontak", "tentang"):
+                    header_link = ui("nav-" + key)
+                    expect(header_link).to_be_in_viewport(ratio=0.99)
+                    header_link.click(trial=True)
             for service in SERVICES:
                 expect(ui("service-" + service)).to_be_visible()
             brands = ui("car-brands").locator("li")
