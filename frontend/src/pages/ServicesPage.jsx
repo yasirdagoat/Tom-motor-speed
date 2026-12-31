@@ -4,7 +4,7 @@ import { carBrands } from '../lib/workshop.mjs';
 import { useLanguage } from '../context/LanguageContext';
 import { ServicePicker, FAQ } from '../components/ServicePicker';
 
-const serviceImages = ['/workshop/09.webp', '/workshop/12.webp'];
+const serviceImages = ['/workshop/09.webp', '/workshop/toyota-1600.webp'];
 
 export default function ServicesPage() {
   const { lang, t } = useLanguage();
@@ -37,17 +37,21 @@ export default function ServicesPage() {
           </ul>
         </section>
 
-        <FAQ />
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div data-testid="service-photos" className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
           {serviceImages.map((img, i) => (
             <div data-reveal=""
               key={i}
               className="rounded-xl overflow-hidden border border-white/10"
             >
-              <img src={img} loading="lazy" decoding="async" alt={i === 0 ? 'Oli mesin di bengkel TomSpeed Bandung' : 'Pemeriksaan rem di bengkel TomSpeed Bandung'} className="w-full h-64 object-cover" />
+              <img src={img} loading="lazy" decoding="async"
+                width={i ? 1310 : 360} height={i ? 670 : 640}
+                alt={i ? (lang==='id'?'Mesin Toyota 1600 dengan header knalpot':'Toyota 1600 engine with exhaust headers')
+                  : (lang==='id'?'Oli mesin di bengkel TomSpeed Bandung':'Engine oil at TomSpeed Bandung')}
+                className="w-full aspect-[131/67] object-cover" />
             </div>
           ))}
         </div>
+        <FAQ />
       </div>
     </div>
   );
